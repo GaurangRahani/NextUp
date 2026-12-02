@@ -103,6 +103,70 @@ const getDayOfWeek = (dateInput, timezone = 'Asia/Kolkata') => {
   return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: timezone }).format(d);
 };
 
+/**
+ * Returns UTC midnight start and end Date bounds for a given date input.
+ * Matches how Appointment.date (new Date('YYYY-MM-DD')) is stored in UTC.
+ */
+const getUtcDayBounds = (dateInput) => {
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return null;
+  const startOfDay = new Date(d);
+  startOfDay.setUTCHours(0, 0, 0, 0);
+  const endOfDay = new Date(d);
+  endOfDay.setUTCHours(23, 59, 59, 999);
+  return { startOfDay, endOfDay };
+};
+
+/**
+ * Returns current YYYY-MM-DD and minutes-since-midnight in the given IANA timezone.
+ */
+const getBusinessNow = (timezone = 'Asia/Kolkata') => {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = p.value;
+  }
+
+  const hour = Number(map.hour) % 24;
+  const minute = Number(map.minute);
+  return {
+    dateStr: `${map.year}-${map.month}-${map.day}`,
+    minutes: hour * 60 + minute,
+  };
+};
+
+/**
+ * Checks whether (dateInput, timeStr 'HH:mm') is in the past in the business timezone.
+ */
+const isDateTimeInPast = (
+  dateInput,
+  timeStr,
+  timezone = 'Asia/Kolkata',
+  bufferMinutes = 1
+) => {
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return true;
+  const targetMinutes = timeToMinutes(timeStr);
+  if (targetMinutes === null) return true;
+
+  const targetDateStr = d.toISOString().split('T')[0];
+  const nowBiz = getBusinessNow(timezone);
+
+  if (targetDateStr < nowBiz.dateStr) return true;
+  if (targetDateStr > nowBiz.dateStr) return false;
+  return targetMinutes < nowBiz.minutes - bufferMinutes;
+};
+
 const DEFAULT_OPERATING_HOURS = [
   { day: 'Monday', open: '09:00', close: '18:00', isClosed: false },
   { day: 'Tuesday', open: '09:00', close: '18:00', isClosed: false },
@@ -119,6 +183,9 @@ module.exports = {
   timeToMinutes,
   minutesToTime,
   getDayOfWeek,
+  getUtcDayBounds,
+  getBusinessNow,
+  isDateTimeInPast,
   validateOperatingHours,
   DEFAULT_OPERATING_HOURS,
 };

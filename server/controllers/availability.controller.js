@@ -8,6 +8,8 @@ const {
   timeToMinutes,
   minutesToTime,
   getDayOfWeek,
+  getUtcDayBounds,
+  getBusinessNow,
 } = require('../utils/hoursValidator');
 const { hasOverlap } = require('../utils/conflictChecker');
 
@@ -116,11 +118,8 @@ const getAvailability = async (req, res) => {
     );
   }
 
-  // 4. Fetch Existing Active Appointments for Staff Pool on this Date
-  const startOfDay = new Date(targetDate);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(targetDate);
-  endOfDay.setHours(23, 59, 59, 999);
+  // 4. Fetch Existing Active Appointments for Staff Pool on this Date (UTC day bounds)
+  const { startOfDay, endOfDay } = getUtcDayBounds(targetDate);
 
   const existingAppointments = await Appointment.find({
     staffId: { $in: staffPool },
@@ -134,11 +133,11 @@ const getAvailability = async (req, res) => {
   const duration = service.duration;
   const step = Number(stepMinutes) || 15; // 15-min fixed step (Decision D2)
 
-  // Current time check if date is today
-  const now = new Date();
-  const isToday =
-    targetDate.toISOString().split('T')[0] === now.toISOString().split('T')[0];
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  // Current time check in business timezone if date is today
+  const businessTimezone = business.timezone || 'Asia/Kolkata';
+  const nowBiz = getBusinessNow(businessTimezone);
+  const isToday = targetDate.toISOString().split('T')[0] === nowBiz.dateStr;
+  const currentMinutes = nowBiz.minutes;
 
   const slots = [];
 

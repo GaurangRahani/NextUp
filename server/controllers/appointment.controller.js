@@ -10,6 +10,9 @@ const {
   timeToMinutes,
   minutesToTime,
   getDayOfWeek,
+  getUtcDayBounds,
+  getBusinessNow,
+  isDateTimeInPast,
 } = require('../utils/hoursValidator');
 const { findConflictingAppointment } = require('../utils/conflictChecker');
 
@@ -86,25 +89,19 @@ const bookAppointment = async (req, res) => {
   const endMinutes = startMinutes + service.duration;
   const endTime = minutesToTime(endMinutes);
 
-  // 5. Rule R2: Check appointment is not in the past
+  // 5. Rule R2: Check appointment is not in the past (in business timezone)
   const appointmentDate = new Date(date);
   if (isNaN(appointmentDate.getTime())) {
     throw new ApiError(400, 'Invalid date format');
   }
 
-  // Set appointment date hours from startTime
-  const [startHour, startMinute] = startTime.split(':').map(Number);
-  const appointmentDateTime = new Date(appointmentDate);
-  appointmentDateTime.setHours(startHour, startMinute, 0, 0);
-
-  // Buffer of 1 minute to prevent edge-case race conditions on current minute
-  const now = new Date();
-  if (appointmentDateTime.getTime() < now.getTime() - 60000) {
+  const businessTimezone = business.timezone || 'Asia/Kolkata';
+  if (isDateTimeInPast(appointmentDate, startTime, businessTimezone, 1)) {
     throw new ApiError(400, 'Rule R2: Appointment cannot be scheduled in the past');
   }
 
   // 6. Rule R2: Check operating hours for day of week
-  const dayOfWeek = getDayOfWeek(appointmentDate, business.timezone || 'Asia/Kolkata');
+  const dayOfWeek = getDayOfWeek(appointmentDate, businessTimezone);
   const operatingDay = (business.operatingHours || []).find((h) => h.day === dayOfWeek);
 
   if (!operatingDay || operatingDay.isClosed) {
@@ -167,11 +164,8 @@ const bookAppointment = async (req, res) => {
     // Find least-loaded staff member among available candidates for this day (Decision D5)
     const candidateUserIds = availableCandidates.map((c) => c.userId);
 
-    // Count existing scheduled appointments on this date
-    const startOfDay = new Date(appointmentDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(appointmentDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    // Count existing scheduled appointments on this date (UTC day bounds)
+    const { startOfDay, endOfDay } = getUtcDayBounds(appointmentDate);
 
     const counts = await Appointment.aggregate([
       {
@@ -308,15 +302,15 @@ const getAppointments = async (req, res) => {
 
   // Timeframe filter: upcoming vs past
   if (timeframe === 'upcoming') {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStr = getBusinessNow().dateStr;
+    const today = new Date(`${todayStr}T00:00:00.000Z`);
     filter.date = { $gte: today };
     if (!status) {
       filter.status = 'scheduled';
     }
   } else if (timeframe === 'past') {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStr = getBusinessNow().dateStr;
+    const today = new Date(`${todayStr}T00:00:00.000Z`);
     if (!status) {
       filter.$or = [
         { date: { $lt: today } },
@@ -339,13 +333,9 @@ const getAppointments = async (req, res) => {
   }
 
   if (date) {
-    const targetDate = new Date(date);
-    if (!isNaN(targetDate.getTime())) {
-      const startOfDay = new Date(targetDate);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(targetDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      filter.date = { $gte: startOfDay, $lte: endOfDay };
+    const bounds = getUtcDayBounds(date);
+    if (bounds) {
+      filter.date = { $gte: bounds.startOfDay, $lte: bounds.endOfDay };
     }
   }
 
@@ -476,32 +466,28 @@ const rescheduleAppointment = async (req, res) => {
     throw new ApiError(404, 'Associated business or service not found');
   }
 
-  // Rule R2: Check new date is not in the past
+  // Rule R2: Check new date is not in the past (in business timezone)
   const newDate = new Date(date);
   if (isNaN(newDate.getTime())) {
     throw new ApiError(400, 'Invalid date format');
   }
 
-  const [startHour, startMinute] = startTime.split(':').map(Number);
-  const newDateTime = new Date(newDate);
-  newDateTime.setHours(startHour, startMinute, 0, 0);
+  const startMinutes = timeToMinutes(startTime);
+  if (startMinutes === null) {
+    throw new ApiError(400, 'Invalid startTime format');
+  }
 
-  const now = new Date();
-  if (newDateTime.getTime() < now.getTime() - 60000) {
+  const businessTimezone = business.timezone || 'Asia/Kolkata';
+  if (isDateTimeInPast(newDate, startTime, businessTimezone, 1)) {
     throw new ApiError(400, 'Rule R2: Rescheduled date and time cannot be in the past');
   }
 
   // Rule R2: Check operating hours for day of week
-  const dayOfWeek = getDayOfWeek(newDate, business.timezone || 'Asia/Kolkata');
+  const dayOfWeek = getDayOfWeek(newDate, businessTimezone);
   const operatingDay = (business.operatingHours || []).find((h) => h.day === dayOfWeek);
 
   if (!operatingDay || operatingDay.isClosed) {
     throw new ApiError(400, `Rule R2: Business is closed on ${dayOfWeek}`);
-  }
-
-  const startMinutes = timeToMinutes(startTime);
-  if (startMinutes === null) {
-    throw new ApiError(400, 'Invalid startTime format');
   }
 
   const endMinutes = startMinutes + service.duration;
@@ -538,7 +524,17 @@ const rescheduleAppointment = async (req, res) => {
   appointment.startTime = startTime;
   appointment.endTime = endTime;
   appointment.status = 'scheduled';
-  await appointment.save();
+  try {
+    await appointment.save();
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new ApiError(
+        409,
+        'Rule R1: Target slot is already taken by another booking for this staff member'
+      );
+    }
+    throw err;
+  }
 
   const populated = await Appointment.findById(appointment._id).populate([
     { path: 'customerId', select: 'name email phone' },

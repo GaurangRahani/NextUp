@@ -1,4 +1,4 @@
-const { timeToMinutes } = require('./hoursValidator');
+const { timeToMinutes, getUtcDayBounds } = require('./hoursValidator');
 
 /**
  * Checks if two time intervals overlap (Rule R1)
@@ -49,11 +49,9 @@ const findConflictingAppointment = async ({
   endTime,
   excludeAppointmentId = null,
 }) => {
-  const targetDate = new Date(date);
-  const startOfDay = new Date(targetDate);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(targetDate);
-  endOfDay.setHours(23, 59, 59, 999);
+  const bounds = getUtcDayBounds(date);
+  if (!bounds) return null;
+  const { startOfDay, endOfDay } = bounds;
 
   const query = {
     staffId,
