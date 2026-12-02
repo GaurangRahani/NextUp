@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Business = require('../models/Business');
 const User = require('../models/User');
 const Appointment = require('../models/Appointment');
@@ -156,7 +157,10 @@ const getBusinessDashboard = async (req, res, next) => {
     return next(new ApiError(403, 'No business associated with your account'));
   }
 
-  const businessId = user.businessId;
+  const rawBusinessId = user.businessId;
+  const businessId = mongoose.Types.ObjectId.isValid(rawBusinessId)
+    ? new mongoose.Types.ObjectId(rawBusinessId)
+    : rawBusinessId;
   const date = req.query.date || new Date().toISOString().split('T')[0];
 
   // Validate date format
