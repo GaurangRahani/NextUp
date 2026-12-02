@@ -117,7 +117,7 @@ describe('QueueDashboardPage (M9)', () => {
 
   it('renders summary card counts', async () => {
     renderPage();
-    await screen.findByText('Queue Dashboard');
+    await screen.findByText('Alice');
     // waiting = 2, called = 1, in-service = 1, completed = 1
     const counts = screen.getAllByText(/^[0-9]+$/);
     const nums = counts.map((el) => Number(el.textContent));
@@ -155,7 +155,7 @@ describe('QueueDashboardPage (M9)', () => {
   it('shows Complete button for in-service token', async () => {
     renderPage();
     await screen.findByText('Carol');
-    expect(screen.getByText(/✅ Complete/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '✅ Complete' })).toBeInTheDocument();
   });
 
   it('shows no action buttons for completed token', async () => {
@@ -176,7 +176,7 @@ describe('QueueDashboardPage (M9)', () => {
     renderPage();
     await screen.findByText('Alice');
 
-    const callBtns = screen.getAllByText(/📢 Call/);
+    const callBtns = screen.getAllByRole('button', { name: '📢 Call' });
     fireEvent.click(callBtns[0]);
 
     await waitFor(() => {

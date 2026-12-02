@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import PageWrapper from '../components/layout/PageWrapper';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
@@ -46,6 +46,8 @@ const StatRow = ({ label, value, highlight = false }) => (
 const BusinessDashboardPage = () => {
   const { user } = useAuth();
   const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   const today = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState(today);
@@ -64,11 +66,11 @@ const BusinessDashboardPage = () => {
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to load dashboard data';
       setError(msg);
-      toast.error(msg);
+      toastRef.current.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     loadDashboard(selectedDate);

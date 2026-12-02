@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PageWrapper from '../components/layout/PageWrapper';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -40,6 +40,8 @@ const STATUS_BADGE = {
 const QueueDashboardPage = () => {
   const { user } = useAuth();
   const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   const [business, setBusiness] = useState(null);
   const [dashboard, setDashboard] = useState(null);
@@ -59,11 +61,11 @@ const QueueDashboardPage = () => {
         const res = await getCurrentBusiness();
         if (res.success && res.data) setBusiness(res.data);
       } catch {
-        toast.error('Could not load business profile');
+        toastRef.current.error('Could not load business profile');
       }
     };
     fetchBusiness();
-  }, [toast]);
+  }, []);
 
   // Fetch queue dashboard
   const loadDashboard = useCallback(async () => {
@@ -73,11 +75,11 @@ const QueueDashboardPage = () => {
       const res = await queueApi.getQueueDashboard(business._id, selectedDate);
       if (res.success) setDashboard(res.data);
     } catch {
-      toast.error('Failed to load queue dashboard');
+      toastRef.current.error('Failed to load queue dashboard');
     } finally {
       setLoading(false);
     }
-  }, [business, selectedDate, toast]);
+  }, [business, selectedDate]);
 
   useEffect(() => {
     loadDashboard();
@@ -120,9 +122,8 @@ const QueueDashboardPage = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Queue Dashboard</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {business?.name || 'Loading…'} · Rule R5 status transitions
+            <p className="text-sm text-gray-500">
+              {business?.name || 'Loading…'} · Live queue management
             </p>
           </div>
           <div className="flex items-center gap-3">
