@@ -284,7 +284,7 @@ const WalkInTokenPage = () => {
                     {issuedToken.serviceId?.name || 'Standard Service'}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {issuedToken.serviceId?.duration} mins • ${issuedToken.serviceId?.price}
+                    {issuedToken.serviceId?.duration} mins • ₹{issuedToken.serviceId?.price}
                   </p>
                 </div>
                 <div>
@@ -411,7 +411,7 @@ const WalkInTokenPage = () => {
                             </div>
                             <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
                               <span>⏱️ {svc.duration} mins</span>
-                              <span className="font-bold text-gray-800">${svc.price}</span>
+                              <span className="font-bold text-gray-800">₹{svc.price}</span>
                             </div>
                           </div>
                         );
@@ -458,7 +458,7 @@ const WalkInTokenPage = () => {
                   {selectedServiceObj && (
                     <div className="text-sm text-gray-600 text-left w-full sm:w-auto">
                       Selected: <strong className="text-gray-900">{selectedServiceObj.name}</strong> (
-                      {selectedServiceObj.duration}m • ${selectedServiceObj.price})
+                      {selectedServiceObj.duration}m • ₹{selectedServiceObj.price})
                     </div>
                   )}
                   <Button
