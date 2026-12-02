@@ -15,6 +15,23 @@ const {
   isDateTimeInPast,
 } = require('../utils/hoursValidator');
 const { findConflictingAppointment } = require('../utils/conflictChecker');
+const emailService = require('../utils/emailService');
+
+const formatDateISO = (dateValue) => {
+  if (!dateValue) return '';
+  if (dateValue instanceof Date && !isNaN(dateValue.getTime())) {
+    return dateValue.toISOString().split('T')[0];
+  }
+  return String(dateValue).slice(0, 10);
+};
+
+const resolveRecipient = (populated, customerId, req) => {
+  const isSelf = customerId?.toString() === req.user?._id?.toString();
+  return {
+    to: populated?.customerId?.email || (isSelf ? req.user?.email : undefined),
+    name: populated?.customerId?.name || (isSelf ? req.user?.name : undefined),
+  };
+};
 
 /**
  * Helper to resolve business ID for current request
@@ -276,6 +293,19 @@ const bookAppointment = async (req, res) => {
     { path: 'businessId', select: 'name timezone address' },
   ]);
 
+  // Fire-and-forget confirmation email before sendResponse — never awaits or blocks (Rule R7)
+  const { to, name } = resolveRecipient(populated, targetCustomerId, req);
+  emailService
+    .sendAppointmentConfirmation({
+      to,
+      name,
+      service: populated?.serviceId?.name || service.name,
+      date: formatDateISO(appointment.date),
+      startTime: appointment.startTime,
+      staffName: populated?.staffId?.name,
+    })
+    .catch(() => {});
+
   sendResponse(res, 201, populated, 'Appointment booked successfully');
 };
 
@@ -418,6 +448,18 @@ const cancelAppointment = async (req, res) => {
     { path: 'businessId', select: 'name timezone address' },
   ]);
 
+  // Fire-and-forget cancellation notice — never awaits or blocks (Rule R7)
+  const { to, name } = resolveRecipient(populated, appointment.customerId, req);
+  emailService
+    .sendCancellationNotice({
+      to,
+      name,
+      service: populated?.serviceId?.name,
+      date: formatDateISO(appointment.date),
+      startTime: appointment.startTime,
+    })
+    .catch(() => {});
+
   sendResponse(res, 200, populated, 'Appointment cancelled successfully');
 };
 
@@ -542,6 +584,18 @@ const rescheduleAppointment = async (req, res) => {
     { path: 'serviceId', select: 'name duration price' },
     { path: 'businessId', select: 'name timezone address' },
   ]);
+
+  // Fire-and-forget reschedule notice — never awaits or blocks (Rule R7)
+  const { to, name } = resolveRecipient(populated, appointment.customerId, req);
+  emailService
+    .sendRescheduleNotice({
+      to,
+      name,
+      service: populated?.serviceId?.name || service.name,
+      newDate: formatDateISO(appointment.date),
+      newStartTime: appointment.startTime,
+    })
+    .catch(() => {});
 
   sendResponse(res, 200, populated, 'Appointment rescheduled successfully');
 };
