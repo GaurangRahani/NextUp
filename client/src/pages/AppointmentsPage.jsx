@@ -111,7 +111,12 @@ const AppointmentsPage = () => {
     setCancelling(true);
     try {
       const res = await cancelAppointment(apptToCancel._id, cancelReason);
-      toast.success(res.message || 'Appointment cancelled successfully');
+      const recipientEmail = res.data?.customerId?.email || user?.email;
+      toast.success(
+        recipientEmail
+          ? `Appointment cancelled! 📧 Cancellation notice sent to ${recipientEmail}`
+          : res.message || 'Appointment cancelled successfully'
+      );
       setApptToCancel(null);
       setCancelReason('');
       loadAppointments();
@@ -136,7 +141,12 @@ const AppointmentsPage = () => {
         date: newDate,
         startTime: newTime,
       });
-      toast.success(res.message || 'Appointment rescheduled successfully');
+      const recipientEmail = res.data?.customerId?.email || user?.email;
+      toast.success(
+        recipientEmail
+          ? `Appointment rescheduled! 📧 Notice sent to ${recipientEmail}`
+          : res.message || 'Appointment rescheduled successfully'
+      );
       setApptToReschedule(null);
       setNewDate('');
       setNewTime('');

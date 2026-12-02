@@ -208,7 +208,12 @@ const BookAppointmentPage = () => {
       const res = await bookAppointment(payload);
       setBookedAppointment(res.data);
       setStep(5); // Success state
-      toast.success(res.message || 'Appointment booked successfully!');
+      const recipientEmail = res.data?.customerId?.email || user?.email;
+      toast.success(
+        recipientEmail
+          ? `Appointment booked! 📧 Confirmation email sent to ${recipientEmail}`
+          : res.message || 'Appointment booked successfully!'
+      );
     } catch (err) {
       if (err.response?.status === 409) {
         toast.error('Slot was just taken! Please select another time slot.');
@@ -247,6 +252,12 @@ const BookAppointmentPage = () => {
             <p className="text-sm text-gray-500 mt-1">
               Your appointment has been successfully scheduled.
             </p>
+            {(bookedAppointment.customerId?.email || user?.email) && (
+              <p className="text-xs text-primary-600 mt-1 font-medium">
+                📧 Confirmation email sent to{' '}
+                {bookedAppointment.customerId?.email || user?.email}
+              </p>
+            )}
           </div>
 
           <div className="bg-gray-50 rounded-lg p-5 text-left space-y-3 border border-gray-100 text-sm">

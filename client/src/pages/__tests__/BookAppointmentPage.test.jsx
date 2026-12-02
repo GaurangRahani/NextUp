@@ -17,7 +17,12 @@ vi.mock('../../api/availabilityApi');
 
 const renderWithAuth = () => {
   const mockAuth = {
-    user: { _id: 'cust1', name: 'Deep Boghara', role: 'customer' },
+    user: {
+      _id: 'cust1',
+      name: 'Deep Boghara',
+      email: 'deep@example.com',
+      role: 'customer',
+    },
     isAuthenticated: true,
   };
 
@@ -167,6 +172,7 @@ describe('BookAppointmentPage', () => {
 
     // 5. Success Screen
     expect(await screen.findByText('Appointment Confirmed!')).toBeInTheDocument();
+    expect(screen.getByText(/Confirmation email sent to deep@example\.com/i)).toBeInTheDocument();
     expect(screen.getByText(/10:00/)).toBeInTheDocument();
     expect(screen.getByText(/10:45/)).toBeInTheDocument();
   });
