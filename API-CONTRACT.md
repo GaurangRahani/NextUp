@@ -1293,7 +1293,7 @@ Provides aggregated metrics for a business scoped to a specific date. Admin-only
 
 ## M12 — Email Notifications (Rule R7)
 
-> **Status:** ⏳ Pending implementation  
+> **Status:** ✅ Implemented  
 > **Rule R7:** A failed email must **never** throw, block, or roll back a booking. Log failures to `console.error` and return 2xx as normal.  
 > **Design D8:** All email logic lives in `server/utils/emailService.js` only. Provider: Resend (`npm install resend`). Console-fallback when `EMAIL_ENABLED=false`.
 
@@ -1301,7 +1301,7 @@ Provides aggregated metrics for a business scoped to a specific date. Admin-only
 
 | Controller action | Email sent | Recipient |
 |-------------------|-----------|-----------|
-| `createAppointment` | Appointment confirmation | Customer (`customerId.email`) |
+| `bookAppointment` | Appointment confirmation | Customer (`customerId.email`) |
 | `cancelAppointment` | Cancellation notice | Customer |
 | `rescheduleAppointment` | Reschedule notice | Customer |
 
@@ -1355,11 +1355,7 @@ return sendResponse(res, 201, populated, 'Appointment booked successfully');
 
 ### Frontend (no new page)
 
-Add a small toast in `BookAppointmentPage` after success:
-
-```js
-toast.success(`Appointment booked! 📧 Confirmation email sent to ${user.email}`);
-```
+`BookAppointmentPage` displays confirmation email feedback in the success toast and Step 5 confirmation screen, and `AppointmentsPage` displays email notice feedback on cancellation and reschedule.
 
 ---
 

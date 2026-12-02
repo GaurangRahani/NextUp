@@ -68,14 +68,14 @@ npm run seed              # Seeds 1 business, 5 services, 3 staff, 1 customer
 | **M9** | Queue Dashboard & Status Management | ✅ Done | **R5** (State machine) + **R6** (access control) |
 | **M10** | Queue Position & Wait Time Estimation | ✅ Done | **R8** (D6 formula, 15s live polling) |
 | **M11** | Business Dashboard | ✅ Done | Mongo aggregation — appointments + queue + revenue |
-| **M12** | Email Notifications | ⏳ Pending | **R7** (Non-blocking, Resend — see D8 in DESIGN-NOTES) |
+| **M12** | Email Notifications | ✅ Done | **R7** (Non-blocking, Resend — see D8 in DESIGN-NOTES) |
 | **M13** | Integration, Deployment & Demo | ⏳ Pending | End-to-end, Postman, Render + Vercel deploy |
 
 ## Test Coverage
 
 ```
-Backend (Jest + Supertest): 174 tests across 12 suites — all passing ✅
-Frontend (Vitest + RTL):     26 tests across 3 suites — all passing ✅
+Backend (Jest + Supertest): 183 tests across 13 suites — all passing ✅
+Frontend (Vitest + RTL):     69 tests across 11 suites — all passing ✅
 ```
 
 ## Running Tests
@@ -106,10 +106,9 @@ NextUp/
 │   ├── routes/                 Express routers
 │   ├── utils/                  ApiError, sendResponse, jwt, emailService
 │   └── __tests__/              Jest + Supertest integration tests
-├── API-CONTRACT.md             Full endpoint reference (M0–M11 documented)
+├── API-CONTRACT.md             Full endpoint reference (M0–M12 documented)
 ├── DESIGN-NOTES.md             Architecture decisions (D1–D9)
 ├── ER-DIAGRAM.md               Entity relationships & status transitions
-├── M12-M13-HANDOFF.md          ← Handoff guide for next developer
 └── README.md
 ```
 

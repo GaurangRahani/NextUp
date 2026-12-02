@@ -58,7 +58,7 @@ A failed email **never** throws or rolls back a booking (R7).
 - Install: `npm install resend` (in `/server`)
 - New env vars: `EMAIL_ENABLED`, `RESEND_API_KEY`, `EMAIL_FROM`
 - Call **fire-and-forget** (no `await`) from these controllers, just before `sendResponse`:
-  - `appointment.controller.js → createAppointment` → `sendAppointmentConfirmation`
+  - `appointment.controller.js → bookAppointment` → `sendAppointmentConfirmation`
   - `appointment.controller.js → cancelAppointment` → `sendCancellationNotice`
   - `appointment.controller.js → rescheduleAppointment` → `sendRescheduleNotice`
 - Wrap every Resend call in `try/catch`; log to `console.error` and return — never re-throw (R7).
