@@ -87,7 +87,7 @@ const RegisterPage = () => {
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-[#F5EFE6] text-[#13294B]">
-      <header className="shrink-0 max-w-[1140px] w-full mx-auto px-6 sm:px-10 pt-5 pb-1 flex items-center justify-between">
+      <header className="shrink-0 max-w-[960px] w-full mx-auto px-6 sm:px-8 pt-4 pb-1 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2.5">
           <span className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#3B7A9E] border-[1.5px] border-[#13294B]">
             <svg
@@ -111,29 +111,45 @@ const RegisterPage = () => {
         </Link>
       </header>
 
-      <main className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-10 py-4 overflow-hidden">
-        <div className="max-w-[1060px] w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center max-h-full">
-          {/* Left Slate Ticket Card (independent scroll if viewport is short) */}
-          <div className="w-full flex justify-center lg:justify-start min-h-0">
+      <main className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-8 py-2 overflow-hidden">
+        <div className="max-w-[960px] w-full grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8 lg:gap-10 items-center max-h-full">
+          {/* Left Hero Copy (matches Sign in continuity) */}
+          <div className="hidden lg:block min-w-0">
+            <Chip variant="orange">NEW HERE</Chip>
+
+            <h1 className="mt-4 text-[48px] xl:text-[54px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#13294B]">
+              <span className="block">Skip the wait.</span>
+              <span className="inline-block mt-2 rounded-[18px] border-[1.5px] border-[#13294B] bg-[#3B7A9E] px-5 py-1 text-[#FFFFFF] shadow-[4px_4px_0_#13294B]">
+                Start in seconds.
+              </span>
+            </h1>
+
+            <p className="mt-5 text-[17px] leading-[1.45] text-[#4A5B78] max-w-[420px]">
+              One account for booking slots and tracking your turn.
+            </p>
+          </div>
+
+          {/* Right Cream Ticket Card (matches Sign in styling & zero horizontal scroll) */}
+          <div className="w-full flex justify-center lg:justify-end min-h-0">
             <Ticket
-              variant="slate"
-              className="!p-0 w-full max-w-[420px] max-h-[calc(100vh-5.5rem)] flex flex-col shadow-[6px_6px_0_#13294B]"
+              variant="cream"
+              className="!p-0 w-full max-w-[420px] max-h-[calc(100vh-4.5rem)] flex flex-col shadow-[6px_6px_0_#13294B]"
             >
-              <div className="overflow-y-auto min-h-0 px-6 py-5">
-                <h1 className="text-[26px] font-semibold tracking-[-0.02em] leading-tight text-[#FFFFFF]">
+              <div className="overflow-y-auto overflow-x-hidden min-h-0 px-6 py-4">
+                <h1 className="text-[26px] font-semibold tracking-[-0.02em] leading-tight text-[#13294B]">
                   Create an account
                 </h1>
 
                 {formError && (
                   <div
                     role="alert"
-                    className="mt-3 rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F7D5BF] px-3.5 py-2 text-sm font-medium text-[#13294B]"
+                    className="mt-2.5 rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F7D5BF] px-3.5 py-2 text-sm font-medium text-[#13294B]"
                   >
                     {formError}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+                <form onSubmit={handleSubmit} className="mt-3 space-y-2.5">
                   <Input
                     label="Full name"
                     name="name"
@@ -142,8 +158,7 @@ const RegisterPage = () => {
                     value={formData.name}
                     onChange={handleChange}
                     error={errors.name}
-                    labelClassName="text-[#FFFFFF]"
-                    className="!py-[10px]"
+                    className="!py-[9px]"
                     autoComplete="name"
                   />
 
@@ -155,8 +170,7 @@ const RegisterPage = () => {
                     value={formData.email}
                     onChange={handleChange}
                     error={errors.email}
-                    labelClassName="text-[#FFFFFF]"
-                    className="!py-[10px]"
+                    className="!py-[9px]"
                     autoComplete="email"
                   />
 
@@ -168,15 +182,14 @@ const RegisterPage = () => {
                     value={formData.password}
                     onChange={handleChange}
                     error={errors.password}
-                    labelClassName="text-[#FFFFFF]"
-                    className="!py-[10px]"
+                    className="!py-[9px]"
                     autoComplete="new-password"
                   />
 
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1">
                     <label
                       htmlFor="role"
-                      className="text-sm font-medium text-[#FFFFFF]"
+                      className="text-sm font-medium text-[#13294B]"
                     >
                       Account role
                     </label>
@@ -185,7 +198,7 @@ const RegisterPage = () => {
                       name="role"
                       value={formData.role}
                       onChange={handleChange}
-                      className="w-full rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-[14px] py-[10px] text-[15px] text-[#13294B]"
+                      className="w-full rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-[14px] py-[9px] text-[15px] text-[#13294B]"
                     >
                       <option value="customer">
                         Customer (book and track appointments)
@@ -202,39 +215,27 @@ const RegisterPage = () => {
                   <Button
                     type="submit"
                     variant="primary"
-                    className="w-full mt-1"
+                    size="sm"
+                    className="w-full mt-1 !py-2.5"
                     loading={loading}
                   >
                     Create account
                   </Button>
                 </form>
 
-                <TicketPerforation className="text-[#FFFFFF] my-4" />
+                <TicketPerforation className="text-[#13294B] my-3" />
 
-                <p className="text-center text-sm text-[#FFFFFF]">
+                <p className="text-center text-sm text-[#4A5B78]">
                   Already registered?{' '}
                   <Link
                     to="/login"
-                    className="font-semibold text-[#FFFFFF] underline underline-offset-4 hover:text-[#F7D5BF]"
+                    className="font-semibold text-[#13294B] underline underline-offset-4 hover:text-[#3B7A9E]"
                   >
                     Sign in
                   </Link>
                 </p>
               </div>
             </Ticket>
-          </div>
-
-          {/* Right Hero Copy */}
-          <div className="hidden lg:block min-w-0">
-            <Chip variant="orange">NEW HERE</Chip>
-
-            <h1 className="mt-4 text-[48px] xl:text-[56px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#13294B]">
-              Skip the wait.
-            </h1>
-
-            <p className="mt-4 text-[17px] leading-[1.45] text-[#4A5B78] max-w-[390px]">
-              One account for booking slots and tracking your turn.
-            </p>
           </div>
         </div>
       </main>
