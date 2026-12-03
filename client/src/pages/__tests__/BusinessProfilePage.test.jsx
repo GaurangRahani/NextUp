@@ -92,4 +92,23 @@ describe('BusinessProfilePage', () => {
       await screen.findByText(/open time .* must be before close time/i)
     ).toBeInTheDocument();
   });
+
+  it('redirects to /services?onboarding=1 after creating a business for the first time', async () => {
+    businessApi.getCurrentBusiness.mockResolvedValue({ success: false });
+    businessApi.createBusiness.mockResolvedValue({
+      success: true,
+      data: { _id: 'newbiz1', name: 'Metro Dental' },
+    });
+
+    renderComponent();
+
+    const nameInput = await screen.findByLabelText(/Business Name \*/i);
+    fireEvent.change(nameInput, { target: { value: 'Metro Dental' } });
+    fireEvent.click(screen.getByRole('button', { name: /create business profile/i }));
+
+    await waitFor(() => {
+      expect(businessApi.createBusiness).toHaveBeenCalled();
+      expect(window.location.pathname + window.location.search).toBe('/services?onboarding=1');
+    });
+  });
 });

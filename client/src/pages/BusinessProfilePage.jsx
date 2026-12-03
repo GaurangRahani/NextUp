@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -39,6 +39,7 @@ const BusinessProfilePage = () => {
 
   const toast = useToast();
   const auth = useContext(AuthContext);
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isOnboarding = searchParams.get('onboarding') === '1';
 
@@ -128,6 +129,7 @@ const BusinessProfilePage = () => {
           await auth.refreshUser();
         }
         toast.success(res.message || 'Business profile created! Now add your services.');
+        navigate('/services?onboarding=1');
       }
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to save business profile';
@@ -288,51 +290,51 @@ const BusinessProfilePage = () => {
             </div>
           )}
 
-          <div className="space-y-3 divide-y divide-gray-100">
+          <div className="divide-y divide-gray-100">
             {operatingHours.map((item, idx) => (
               <div
                 key={item.day}
-                className={`pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`py-3 grid grid-cols-1 sm:grid-cols-[1fr_110px_142px_28px_142px] items-center gap-3 ${
                   item.isClosed ? 'opacity-60' : ''
                 }`}
               >
-                <div className="w-32 font-medium text-sm text-gray-800">
+                <div className="font-medium text-sm text-gray-800">
                   {item.day}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <label className="inline-flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={item.isClosed}
-                      onChange={(e) =>
-                        handleHourChange(idx, 'isClosed', e.target.checked)
-                      }
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                    />
-                    <span>Closed</span>
-                  </label>
+                <label className="inline-flex items-center gap-2 text-sm text-gray-600 cursor-pointer whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={item.isClosed}
+                    onChange={(e) =>
+                      handleHourChange(idx, 'isClosed', e.target.checked)
+                    }
+                    className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <span>Closed</span>
+                </label>
 
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="time"
-                      aria-label={`${item.day} Open Time`}
-                      disabled={item.isClosed}
-                      value={item.open}
-                      onChange={(e) => handleHourChange(idx, 'open', e.target.value)}
-                      className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    />
-                    <span className="text-gray-400 text-xs font-semibold">TO</span>
-                    <input
-                      type="time"
-                      aria-label={`${item.day} Close Time`}
-                      disabled={item.isClosed}
-                      value={item.close}
-                      onChange={(e) => handleHourChange(idx, 'close', e.target.value)}
-                      className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    />
-                  </div>
-                </div>
+                <input
+                  type="time"
+                  aria-label={`${item.day} Open Time`}
+                  disabled={item.isClosed}
+                  value={item.open}
+                  onChange={(e) => handleHourChange(idx, 'open', e.target.value)}
+                  className="w-full sm:w-[142px] px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-mono tabular-nums disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                />
+
+                <span className="text-gray-400 text-xs font-semibold text-center uppercase">
+                  TO
+                </span>
+
+                <input
+                  type="time"
+                  aria-label={`${item.day} Close Time`}
+                  disabled={item.isClosed}
+                  value={item.close}
+                  onChange={(e) => handleHourChange(idx, 'close', e.target.value)}
+                  className="w-full sm:w-[142px] px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-mono tabular-nums disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                />
               </div>
             ))}
           </div>

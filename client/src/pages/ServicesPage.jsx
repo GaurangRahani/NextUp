@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Table from '../components/ui/Table';
 import Button from '../components/ui/Button';
+import Chip from '../components/ui/Chip';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
@@ -18,6 +20,8 @@ import { getCurrentBusiness } from '../api/businessApi';
 const ServicesPage = () => {
   const { user } = useAuth();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const isOnboarding = searchParams.get('onboarding') === '1';
 
   const [services, setServices] = useState([]);
   const [businessId, setBusinessId] = useState(user?.businessId || null);
@@ -219,18 +223,19 @@ const ServicesPage = () => {
       key: 'actions',
       header: 'Actions',
       render: (_, row) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
+            className="whitespace-nowrap"
             onClick={() => openEditModal(row)}
           >
             Edit
           </Button>
           <Button
-            variant="ghost"
+            variant="danger"
             size="sm"
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="whitespace-nowrap"
             onClick={() => setServiceToDelete(row)}
           >
             {row.isActive ? 'Deactivate' : 'Delete'}
@@ -242,13 +247,34 @@ const ServicesPage = () => {
 
   return (
     <PageWrapper title="Service Management">
+      {isOnboarding && (
+        <div className="mb-6 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 text-[#13294B]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <Chip variant="orange">BUSINESS SETUP · STEP 2 OF 3</Chip>
+              <h2 className="mt-2 text-lg font-semibold text-[#13294B]">
+                Add the services and pricing your business offers
+              </h2>
+              <p className="text-sm text-[#4A5B78] mt-0.5">
+                01 Business Bio &amp; Hours (Done) → 02 Services &amp; Pricing → 03 Staff &amp; Assignments
+              </p>
+            </div>
+            <Link to="/staff?onboarding=1" className="shrink-0">
+              <Button variant="primary" size="sm" className="whitespace-nowrap">
+                Next: Add Staff →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[#4A5B78]">
             Manage services offered by your business. Services with upcoming appointments are safely deactivated instead of deleted (Rule R3).
           </p>
         </div>
-        <Button onClick={openCreateModal}>
+        <Button onClick={openCreateModal} className="whitespace-nowrap shrink-0">
           + Add New Service
         </Button>
       </div>

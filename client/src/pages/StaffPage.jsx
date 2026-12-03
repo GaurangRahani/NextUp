@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Table from '../components/ui/Table';
 import Button from '../components/ui/Button';
+import Chip from '../components/ui/Chip';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
@@ -19,6 +21,8 @@ import { getCurrentBusiness } from '../api/businessApi';
 const StaffPage = () => {
   const { user } = useAuth();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const isOnboarding = searchParams.get('onboarding') === '1';
 
   const [staffList, setStaffList] = useState([]);
   const [availableServices, setAvailableServices] = useState([]);
@@ -286,19 +290,20 @@ const StaffPage = () => {
       key: 'actions',
       header: 'Actions',
       render: (_, row) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
+            className="whitespace-nowrap"
             onClick={() => openEditModal(row)}
           >
             Edit & Assign
           </Button>
           {row.isActive && (
             <Button
-              variant="ghost"
+              variant="danger"
               size="sm"
-              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+              className="whitespace-nowrap"
               onClick={() => setStaffToDeactivate(row)}
             >
               Deactivate
@@ -311,13 +316,34 @@ const StaffPage = () => {
 
   return (
     <PageWrapper title="Staff Management">
+      {isOnboarding && (
+        <div className="mb-6 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 text-[#13294B]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <Chip variant="slate">BUSINESS SETUP · STEP 3 OF 3</Chip>
+              <h2 className="mt-2 text-lg font-semibold text-[#13294B]">
+                Add team members and assign their qualified services
+              </h2>
+              <p className="text-sm text-[#4A5B78] mt-0.5">
+                01 Business Bio &amp; Hours (Done) → 02 Services &amp; Pricing (Done) → 03 Staff &amp; Assignments
+              </p>
+            </div>
+            <Link to="/dashboard" className="shrink-0">
+              <Button variant="primary" size="sm" className="whitespace-nowrap">
+                Finish Setup: Dashboard →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[#4A5B78]">
             Manage your team members and assign services they are qualified to perform.
           </p>
         </div>
-        <Button onClick={openAddModal}>
+        <Button onClick={openAddModal} className="whitespace-nowrap shrink-0">
           + Add Staff Member
         </Button>
       </div>

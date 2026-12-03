@@ -45,6 +45,7 @@ const AppShell = ({ children }) => {
   const navigate = useNavigate();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [nowServing, setNowServing] = useState(null);
 
   const isLanding = ['/', '/login', '/register'].includes(location.pathname);
@@ -99,7 +100,6 @@ const AppShell = ({ children }) => {
   };
 
   const rawNavItems = [
-    { label: 'Home', to: '/', match: ['/'] },
     ...(isAuthenticated
       ? [
           { label: 'Dashboard', to: '/dashboard', match: ['/dashboard'] },
@@ -109,7 +109,9 @@ const AppShell = ({ children }) => {
           { label: 'Appointments', to: '/appointments', match: ['/appointments'] },
         ]
       : []),
-    { label: 'Take a token', to: '/walk-in', match: ['/walk-in', '/kiosk'] },
+    ...(!isAuthenticated || user?.role === 'customer'
+      ? [{ label: 'Take a token', to: '/walk-in', match: ['/walk-in', '/kiosk'] }]
+      : []),
     ...(isAuthenticated && (user?.role === 'staff' || user?.role === 'admin')
       ? [{ label: 'Queue desk', to: '/queue', match: ['/queue'] }]
       : []),
@@ -138,33 +140,85 @@ const AppShell = ({ children }) => {
     );
   }
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (compact = false) => (
     <div className="flex h-full flex-col">
-      {/* Brand */}
-      <Link
-        to="/"
-        className="flex items-center gap-3 mb-7 rounded-[14px] focus-visible:outline-[#3B7A9E]"
+      {/* Brand + Desktop Collapse Toggle */}
+      <div
+        className={`flex items-center mb-5 ${
+          compact ? 'flex-col gap-2.5' : 'justify-between gap-2'
+        }`}
       >
-        <LogoMark />
-        <span className="text-[28px] font-semibold leading-none tracking-[-0.02em] text-[#F5EFE6]">
-          NextUp
-        </span>
-      </Link>
+        <Link
+          to={isAuthenticated ? '/dashboard' : '/'}
+          title="NextUp Dashboard"
+          className="flex items-center gap-3 rounded-[14px] focus-visible:outline-[#3B7A9E]"
+        >
+          <LogoMark />
+          {!compact && (
+            <span className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-[#F5EFE6]">
+              NextUp
+            </span>
+          )}
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed((prev) => !prev)}
+          aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden min-[901px]:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] text-[#F5EFE6] hover:border-[#3B7A9E] hover:bg-[#3B7A9E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {compact ? (
+              <>
+                <polyline points="13 17 18 12 13 7" />
+                <polyline points="6 17 11 12 6 7" />
+              </>
+            ) : (
+              <>
+                <polyline points="11 17 6 12 11 7" />
+                <polyline points="18 17 13 12 18 7" />
+              </>
+            )}
+          </svg>
+        </button>
+      </div>
 
       {/* Nav caption */}
-      <p className="px-3 mb-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F5EFE6]/70">
-        NAVIGATE
-      </p>
+      {!compact && (
+        <p className="px-3 mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F5EFE6]/70">
+          NAVIGATE
+        </p>
+      )}
 
       {/* Nav items */}
-      <nav aria-label="Primary navigation" className="space-y-1.5 overflow-y-auto pr-0.5">
+      <nav
+        aria-label="Primary navigation"
+        className="space-y-1 overflow-y-auto overflow-x-hidden pr-0.5 [scrollbar-width:thin] [scrollbar-color:#3B7A9E_transparent]"
+      >
         {navItems.map((item) => {
           const active = isNavActive(item);
           return (
             <Link
               key={item.to}
               to={item.to}
-              className={`flex items-center gap-[12px] rounded-full border-[1.5px] px-[14px] py-[10px] text-[15px] font-medium transition-colors duration-150 ${
+              title={item.label}
+              aria-label={item.label}
+              className={`flex items-center rounded-full border-[1.5px] text-[15px] font-medium transition-colors duration-150 ${
+                compact
+                  ? 'justify-center h-[42px] w-[42px] mx-auto px-0'
+                  : 'gap-[12px] px-[12px] py-[8px]'
+              } ${
                 active
                   ? 'bg-[#3B7A9E] border-[#3B7A9E] text-[#FFFFFF]'
                   : 'border-transparent text-[#F5EFE6] hover:border-[#3B7A9E]'
@@ -179,62 +233,113 @@ const AppShell = ({ children }) => {
               >
                 {item.num}
               </span>
-              <span className="truncate">{item.label}</span>
+              {!compact && <span className="truncate">{item.label}</span>}
             </Link>
           );
         })}
       </nav>
 
       {/* Bottom section: NOW SERVING + User chip */}
-      <div className="mt-auto pt-5 space-y-3">
-        <div className="rounded-[22px] bg-[#E06D2B] px-[18px] py-[16px] text-[#13294B]">
-          <p className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-[#13294B]">
-            NOW SERVING
+      <div className="mt-auto pt-3 space-y-2.5">
+        <div
+          className={`rounded-[20px] bg-[#E06D2B] text-[#13294B] ${
+            compact ? 'px-2 py-2.5 text-center' : 'px-[16px] py-[12px]'
+          }`}
+        >
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#13294B]">
+            {compact ? 'SERV' : 'NOW SERVING'}
           </p>
-          <p className="mt-1 font-mono text-[44px] font-medium leading-none tracking-[-0.04em] text-[#13294B]">
+          <p
+            className={`mt-0.5 font-mono font-medium leading-none tracking-[-0.04em] text-[#13294B] ${
+              compact ? 'text-[22px]' : 'text-[36px]'
+            }`}
+          >
             {formatTokenTwoDigit(nowServing)}
           </p>
         </div>
 
         {isAuthenticated ? (
-          <div className="flex items-center justify-between gap-2 rounded-full border-[1.5px] border-[#4A5B78] p-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-[#B9D3E0] text-[#13294B] font-semibold text-sm">
+          compact ? (
+            <div className="flex flex-col items-center gap-2 rounded-[20px] border-[1.5px] border-[#4A5B78] py-2">
+              <span
+                title={`${user?.name || 'User'} (${user?.role || 'CUSTOMER'})`}
+                className="inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#B9D3E0] text-[#13294B] font-semibold text-xs"
+              >
                 {getInitials(user?.name)}
               </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#F5EFE6] leading-tight">
-                  {user?.name || 'User'}
-                </p>
-                <p className="font-mono text-[12px] uppercase tracking-[0.06em] text-[#F5EFE6]/75 leading-tight mt-0.5">
-                  {user?.role || 'CUSTOMER'}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign out"
-              aria-label="Sign out"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] text-[#F5EFE6] hover:border-[#3B7A9E] hover:bg-[#3B7A9E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] text-[#F5EFE6] hover:border-[#3B7A9E] hover:bg-[#3B7A9E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
               >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          </div>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-full border-[1.5px] border-[#4A5B78] p-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#B9D3E0] text-[#13294B] font-semibold text-sm">
+                  {getInitials(user?.name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#F5EFE6] leading-tight">
+                    {user?.name || 'User'}
+                  </p>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#F5EFE6]/75 leading-tight mt-0.5">
+                    {user?.role || 'CUSTOMER'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] text-[#F5EFE6] hover:border-[#3B7A9E] hover:bg-[#3B7A9E] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            </div>
+          )
+        ) : compact ? (
+          <Link
+            to="/login"
+            title="Sign in"
+            aria-label="Sign in"
+            className="flex h-10 w-10 mx-auto items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] text-xs font-semibold text-[#F5EFE6] hover:border-[#3B7A9E]"
+          >
+            In
+          </Link>
         ) : (
           <div className="grid grid-cols-2 gap-2">
             <Link
@@ -257,9 +362,13 @@ const AppShell = ({ children }) => {
 
   return (
     <div className="min-h-screen flex flex-col min-[901px]:flex-row bg-[#F5EFE6] text-[#13294B]">
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden min-[901px]:flex w-[264px] shrink-0 flex-col bg-[#13294B] text-[#F5EFE6] px-[18px] py-[26px] sticky top-0 h-screen">
-        {renderSidebarContent()}
+      {/* Desktop Fixed Collapsible Sidebar */}
+      <aside
+        className={`hidden min-[901px]:flex shrink-0 flex-col bg-[#13294B] text-[#F5EFE6] py-[20px] sticky top-0 h-screen transition-[width] duration-200 ${
+          sidebarCollapsed ? 'w-[84px] px-[10px]' : 'w-[264px] px-[18px]'
+        }`}
+      >
+        {renderSidebarContent(sidebarCollapsed)}
       </aside>
 
       {/* Mobile Top Bar (<900px) */}
