@@ -66,7 +66,7 @@ describe('Dashboard Page', () => {
     });
   });
 
-  it('renders customer greeting, Next Up ticket, queue donut, week strip, and toggles', async () => {
+  it('renders customer greeting, Next Up ticket, queue donut, week strip, and full-width recent activity without static Notifications', async () => {
     renderWithUser({ _id: 'cust1', name: 'Dev Barot', role: 'customer' });
 
     expect(await screen.findByText('Hello, Dev')).toBeInTheDocument();
@@ -78,15 +78,10 @@ describe('Dashboard Page', () => {
     expect(screen.getByText(/About 25 min to go/i)).toBeInTheDocument();
     expect(screen.getByText('This week')).toBeInTheDocument();
     expect(screen.getByText('Recent activity')).toBeInTheDocument();
-    expect(screen.getByText('Notifications')).toBeInTheDocument();
-
-    const reminderSwitch = screen.getByRole('switch', { name: 'Reminder 24 hours before' });
-    expect(reminderSwitch).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(reminderSwitch);
-    expect(reminderSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('Notifications')).not.toBeInTheDocument();
   });
 
-  it('hides customer booking links for staff and shows Queue desk instead', async () => {
+  it('hides customer booking links and Your place in line for staff and admin accounts', async () => {
     renderWithUser({ _id: 'st1', name: 'Rahul Sharma', role: 'staff', businessId: 'biz1' });
 
     await waitFor(() => {
@@ -94,6 +89,8 @@ describe('Dashboard Page', () => {
     });
 
     expect(screen.queryByRole('button', { name: 'Book a slot' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Your place in line')).not.toBeInTheDocument();
+    expect(screen.queryByText('Get a token')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open queue desk' })).toBeInTheDocument();
     expect(screen.getByText('Queue desk')).toBeInTheDocument();
   });

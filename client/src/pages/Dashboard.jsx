@@ -7,7 +7,6 @@ import Ticket, { TicketPerforation } from '../components/ui/Ticket';
 import DonutRing from '../components/ui/DonutRing';
 import DayStrip from '../components/ui/DayStrip';
 import Timeline from '../components/ui/Timeline';
-import Toggle from '../components/ui/Toggle';
 import Spinner from '../components/ui/Spinner';
 import useAuth from '../hooks/useAuth';
 import { getAppointments } from '../api/appointmentApi';
@@ -57,13 +56,6 @@ const Dashboard = () => {
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
   const [selectedDay, setSelectedDay] = useState(todayStr);
 
-  // Notification preferences (visual interactive state)
-  const [notifPrefs, setNotifPrefs] = useState({
-    emailConfirmations: true,
-    reminder24h: false,
-    callAlertNext: true,
-  });
-
   const firstName = useMemo(() => {
     const raw = (user?.name || 'there').trim();
     return raw.split(/\s+/)[0];
@@ -95,7 +87,7 @@ const Dashboard = () => {
         ? bizRes.value?.data?._id
         : user?.businessId;
 
-      if (businessId) {
+      if (businessId && user?.role === 'customer') {
         const qRes = await queueApi.getTodayQueue(businessId);
         const tokens = qRes?.data || [];
         const activeTokens = tokens.filter((t) =>
@@ -131,7 +123,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [isUnlinkedAdmin, user?._id, user?.businessId, user?.name]);
+  }, [isUnlinkedAdmin, user?._id, user?.businessId, user?.name, user?.role]);
 
   useEffect(() => {
     loadDashboardData();
@@ -313,8 +305,12 @@ const Dashboard = () => {
               </div>
             </section>
           )}
-          {/* Row 1: Next Up Ticket | Your place in line | 3 stacked action cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr_1fr] gap-[18px]">
+          {/* Row 1: Next Up Ticket | (Customer: Your place in line) | Action cards */}
+          <div
+            className={`grid grid-cols-1 gap-[18px] ${
+              isStaffOrAdmin ? 'lg:grid-cols-[1.4fr_1fr]' : 'lg:grid-cols-[1.2fr_1fr_1fr]'
+            }`}
+          >
             {/* 1. Slate Ticket */}
             <Ticket variant="slate" className="flex flex-col justify-between">
               <div>
@@ -392,24 +388,26 @@ const Dashboard = () => {
               </div>
             </Ticket>
 
-            {/* 2. DonutRing Queue Position Card */}
-            <div className="nu-card p-6 flex flex-col items-center justify-center text-center">
-              <h3 className="text-[20px] font-semibold text-[#13294B] mb-4">
-                Your place in line
-              </h3>
-              <DonutRing
-                value={queueInfo.position}
-                max={queueInfo.totalActive}
-                caption="IN LINE"
-              />
-              <p className="mt-4 text-sm text-[#4A5B78]">
-                {queueInfo.position > 0
-                  ? `About ${queueInfo.estimatedWaitMinutes} min to go`
-                  : 'No active walk-in token'}
-              </p>
-            </div>
+            {/* 2. DonutRing Queue Position Card (Customers only — staff/admin don't take tokens for themselves) */}
+            {!isStaffOrAdmin && (
+              <div className="nu-card p-6 flex flex-col items-center justify-center text-center">
+                <h3 className="text-[20px] font-semibold text-[#13294B] mb-4">
+                  Your place in line
+                </h3>
+                <DonutRing
+                  value={queueInfo.position}
+                  max={queueInfo.totalActive}
+                  caption="IN LINE"
+                />
+                <p className="mt-4 text-sm text-[#4A5B78]">
+                  {queueInfo.position > 0
+                    ? `About ${queueInfo.estimatedWaitMinutes} min to go`
+                    : 'No active walk-in token'}
+                </p>
+              </div>
+            )}
 
-            {/* 3. Three Stacked Action Cards */}
+            {/* 3. Stacked Action Cards */}
             <div className="flex flex-col justify-between gap-3">
               <Link
                 to={isStaffOrAdmin ? '/queue' : '/walk-in'}
@@ -433,31 +431,19 @@ const Dashboard = () => {
                 </p>
               </Link>
 
-              <Link
-                to={
-                  isCustomer
-                    ? '/book'
-                    : user?.role === 'admin'
-                    ? '/business-dashboard'
-                    : '/walk-in'
-                }
-                className="nu-option bg-[#3B7A9E] text-[#FFFFFF] px-5 py-3.5 block"
-              >
-                <p className="text-[17px] font-semibold leading-snug text-[#FFFFFF]">
-                  {isCustomer
-                    ? 'Book a slot'
-                    : user?.role === 'admin'
-                    ? 'Business analytics'
-                    : 'Get a token'}
-                </p>
-                <p className="text-xs text-[#FFFFFF]/90 mt-0.5">
-                  {isCustomer
-                    ? 'Four quick steps'
-                    : user?.role === 'admin'
-                    ? 'Daily metrics & revenue'
-                    : 'Issue a token for a visitor'}
-                </p>
-              </Link>
+              {(isCustomer || user?.role === 'admin') && (
+                <Link
+                  to={isCustomer ? '/book' : '/business-dashboard'}
+                  className="nu-option bg-[#3B7A9E] text-[#FFFFFF] px-5 py-3.5 block"
+                >
+                  <p className="text-[17px] font-semibold leading-snug text-[#FFFFFF]">
+                    {isCustomer ? 'Book a slot' : 'Business analytics'}
+                  </p>
+                  <p className="text-xs text-[#FFFFFF]/90 mt-0.5">
+                    {isCustomer ? 'Four quick steps' : 'Daily metrics & revenue'}
+                  </p>
+                </Link>
+              )}
             </div>
           </div>
 
@@ -490,76 +476,17 @@ const Dashboard = () => {
             )}
           </section>
 
-          {/* Row 3: Recent activity + Notifications */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px]">
-            <section className="nu-card p-6">
-              <h3 className="text-[20px] font-semibold text-[#13294B] mb-5">
-                Recent activity
-              </h3>
-              <Timeline
-                items={activityItems}
-                emptyText="No recent appointments or token activity yet."
-              />
-            </section>
-
-            <section className="nu-card p-6">
-              <h3 className="text-[20px] font-semibold text-[#13294B] mb-5">
-                Notifications
-              </h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <label
-                    htmlFor="notif-email"
-                    className="text-[15px] text-[#13294B] cursor-pointer"
-                  >
-                    Email confirmations
-                  </label>
-                  <Toggle
-                    id="notif-email"
-                    label="Email confirmations"
-                    checked={notifPrefs.emailConfirmations}
-                    onChange={(val) =>
-                      setNotifPrefs((p) => ({ ...p, emailConfirmations: val }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <label
-                    htmlFor="notif-reminder"
-                    className="text-[15px] text-[#13294B] cursor-pointer"
-                  >
-                    Reminder 24 hours before
-                  </label>
-                  <Toggle
-                    id="notif-reminder"
-                    label="Reminder 24 hours before"
-                    checked={notifPrefs.reminder24h}
-                    onChange={(val) =>
-                      setNotifPrefs((p) => ({ ...p, reminder24h: val }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <label
-                    htmlFor="notif-call"
-                    className="text-[15px] text-[#13294B] cursor-pointer"
-                  >
-                    Call alert when token is next
-                  </label>
-                  <Toggle
-                    id="notif-call"
-                    label="Call alert when token is next"
-                    checked={notifPrefs.callAlertNext}
-                    onChange={(val) =>
-                      setNotifPrefs((p) => ({ ...p, callAlertNext: val }))
-                    }
-                  />
-                </div>
-              </div>
-            </section>
-          </div>
+          {/* Row 3: Full-width Horizontal Recent Activity */}
+          <section className="nu-card p-6">
+            <h3 className="text-[20px] font-semibold text-[#13294B] mb-4">
+              Recent activity
+            </h3>
+            <Timeline
+              horizontal
+              items={activityItems}
+              emptyText="No recent appointments or token activity yet."
+            />
+          </section>
         </div>
       )}
     </PageWrapper>
