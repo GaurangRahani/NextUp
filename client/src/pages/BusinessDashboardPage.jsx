@@ -4,6 +4,7 @@ import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
 import useAuth from '../hooks/useAuth';
 import { getBusinessDashboard } from '../api/businessApi';
+import { getAppointments } from '../api/appointmentApi';
 
 // ── Helper: Format currency ────────────────────────────────────────────────
 const formatCurrency = (amount) =>
@@ -52,6 +53,7 @@ const BusinessDashboardPage = () => {
   const today = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState(today);
   const [dashboardData, setDashboardData] = useState(null);
+  const [schedule, setSchedule] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -75,6 +77,25 @@ const BusinessDashboardPage = () => {
   useEffect(() => {
     loadDashboard(selectedDate);
   }, [selectedDate, loadDashboard]);
+
+  // Fetch today's/selected date's appointment schedule non-blockingly (M11)
+  useEffect(() => {
+    let active = true;
+    getAppointments({ date: selectedDate })
+      .then((apptRes) => {
+        if (active && apptRes?.success && Array.isArray(apptRes.data)) {
+          setSchedule(apptRes.data);
+        } else if (active) {
+          setSchedule([]);
+        }
+      })
+      .catch(() => {
+        if (active) setSchedule([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedDate]);
 
   const handleDateChange = (e) => {
     setSelectedDate(e.target.value);
@@ -244,6 +265,36 @@ const BusinessDashboardPage = () => {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* ── Today's Schedule (M11) ── */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+          <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
+            <span>🗓️</span> {isToday ? "Today's Schedule" : `Schedule for ${date}`}
+          </h3>
+          {schedule.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-6">
+              No scheduled appointments for {isToday ? 'today' : date}.
+            </p>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {schedule.map((appt) => (
+                <div key={appt._id} className="py-3 flex items-center justify-between gap-4 text-sm">
+                  <div>
+                    <p className="font-semibold text-gray-900">
+                      {appt.startTime} – {appt.endTime} · {appt.serviceId?.name || 'Service'}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Customer: {appt.customerId?.name || 'Guest'} · Staff: {appt.staffId?.name || 'Assigned'}
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 capitalize">
+                    {appt.status}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>

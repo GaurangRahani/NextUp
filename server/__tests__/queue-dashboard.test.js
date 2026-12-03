@@ -471,5 +471,15 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
       expect(res.status).toBe(403);
       expect(res.body.message).toMatch(/R6/);
     });
+
+    it('R6: returns 403 when customer tries to access queue dashboard', async () => {
+      jest.spyOn(User, 'findById').mockResolvedValue(mockCustomerUser);
+
+      const res = await request(app)
+        .get(`/api/v1/queue/dashboard?businessId=${businessId}`)
+        .set('Authorization', `Bearer ${customerJwt}`);
+
+      expect(res.status).toBe(403);
+    });
   });
 });

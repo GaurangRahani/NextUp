@@ -57,8 +57,22 @@ const Navbar = () => {
               >
                 Book Appointment
               </Link>
+              {(user?.role === 'admin' || user?.role === 'staff') && (
+                <Link
+                  to="/queue"
+                  className="text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
+                >
+                  Queue
+                </Link>
+              )}
               {user?.role === 'admin' && (
                 <>
+                  <Link
+                    to="/business-dashboard"
+                    className="text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
+                  >
+                    Analytics
+                  </Link>
                   <Link
                     to="/business/profile"
                     className="text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"

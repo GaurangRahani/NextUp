@@ -1,0 +1,516 @@
+{
+  "info": {
+    "name": "NextUp — Complete API Collection (M0–M12)",
+    "description": "Combined Postman collection for NextUp Appointment & Queue Management System. Includes positive, negative, and authorization (R6) test cases per module.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "adminToken", "value": "" },
+    { "key": "staffToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "businessId", "value": "" },
+    { "key": "serviceId", "value": "" },
+    { "key": "staffUserId", "value": "" },
+    { "key": "staffProfileId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "tokenId", "value": "" },
+    { "key": "bookingDate", "value": "2026-12-20" }
+  ],
+  "item": [
+    {
+      "name": "M0 — Health & Foundation",
+      "item": [
+        {
+          "name": "[Positive] Health Check",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Shape {success,data,message}', () => { const j = pm.response.json(); pm.expect(j.success).to.eql(true); pm.expect(j.data.status).to.eql('ok'); });"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "[Negative] Unknown Route (404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/does-not-exist" }
+        }
+      ]
+    },
+    {
+      "name": "M1 — Auth & Role-Based Authorization (R6)",
+      "item": [
+        {
+          "name": "[Positive] Login Admin (Seeded)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.environment.set('adminToken', j.data.token); if (j.data.user.businessId) pm.environment.set('businessId', j.data.user.businessId);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@nextup.com\",\n  \"password\": \"password123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "[Positive] Login Staff (Seeded)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.environment.set('staffToken', j.data.token); pm.environment.set('staffUserId', j.data.user._id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"rahul@nextup.com\",\n  \"password\": \"password123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "[Positive] Login Customer (Seeded)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.environment.set('customerToken', j.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@nextup.com\",\n  \"password\": \"password123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "[Positive] Register New Customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201 or 409 if already registered', () => pm.expect([201, 409]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo Customer\",\n  \"email\": \"demo.customer@nextup.com\",\n  \"password\": \"password123\",\n  \"role\": \"customer\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "[Positive] Get Current User (/auth/me)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "[Negative] Invalid Login Credentials (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@nextup.com\",\n  \"password\": \"wrongpass\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "[Auth] Missing Token on /auth/me (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "M2 — Business Profile & Operating Hours",
+      "item": [
+        {
+          "name": "[Positive] Get Default Business (Public)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); pm.environment.set('businessId', j.data._id);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/business/default" }
+        },
+        {
+          "name": "[Positive] Get Current Business (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/business"
+          }
+        },
+        {
+          "name": "[Positive] Update Business Operating Hours (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+91 98765 43210\"\n}" },
+            "url": "{{baseUrl}}/business/{{businessId}}"
+          }
+        },
+        {
+          "name": "[Negative] Invalid Hours: open >= close (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"operatingHours\": [{ \"day\": \"Monday\", \"open\": \"18:00\", \"close\": \"09:00\", \"isClosed\": false }]\n}" },
+            "url": "{{baseUrl}}/business/{{businessId}}"
+          }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Update Business (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Hacked Name\"\n}" },
+            "url": "{{baseUrl}}/business/{{businessId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M3 — Service Management (R3)",
+      "item": [
+        {
+          "name": "[Positive] List Active Services",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); if (j.data.length > 0) pm.environment.set('serviceId', j.data[0]._id);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/services?businessId={{businessId}}" }
+        },
+        {
+          "name": "[Positive] Create Service (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const j = pm.response.json(); pm.environment.set('createdServiceId', j.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Temp Service\",\n  \"description\": \"Created during API test\",\n  \"duration\": 30,\n  \"price\": 400\n}" },
+            "url": "{{baseUrl}}/services"
+          }
+        },
+        {
+          "name": "[Negative] Zero Duration Service (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bad Service\",\n  \"duration\": 0,\n  \"price\": 100\n}" },
+            "url": "{{baseUrl}}/services"
+          }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Create Service (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Unauthorized Service\",\n  \"duration\": 30,\n  \"price\": 100\n}" },
+            "url": "{{baseUrl}}/services"
+          }
+        },
+        {
+          "name": "[Positive] R3: Delete/Deactivate Temp Service",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/services/{{createdServiceId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M4 — Staff Management & Service Assignment",
+      "item": [
+        {
+          "name": "[Positive] List Staff Members",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const j = pm.response.json(); if (j.data.length > 0) { pm.environment.set('staffProfileId', j.data[0]._id); pm.environment.set('staffUserId', j.data[0].userId._id); }"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/staff?businessId={{businessId}}" }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Create Staff (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Unauth Staff\",\n  \"email\": \"unauth@nextup.com\",\n  \"password\": \"password123\"\n}" },
+            "url": "{{baseUrl}}/staff"
+          }
+        },
+        {
+          "name": "[Negative] Assign Non-Existent Service to Staff (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"serviceIds\": [\"000000000000000000000000\"]\n}" },
+            "url": "{{baseUrl}}/staff/{{staffProfileId}}/services"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M5 & M6 — Availability & Appointment Booking (R1, R2, R7)",
+      "item": [
+        {
+          "name": "[Positive] Get Real-Time Availability Slots (M6)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/availability?businessId={{businessId}}&serviceId={{serviceId}}&date={{bookingDate}}&staffId={{staffUserId}}" }
+        },
+        {
+          "name": "[Positive] Book Appointment (M5 + M12 Email)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const j = pm.response.json(); pm.environment.set('appointmentId', j.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"businessId\": \"{{businessId}}\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"staffId\": \"{{staffUserId}}\",\n  \"date\": \"{{bookingDate}}\",\n  \"startTime\": \"10:00\",\n  \"notes\": \"Postman booking\"\n}" },
+            "url": "{{baseUrl}}/appointments"
+          }
+        },
+        {
+          "name": "[Negative] R1: Overlapping Slot Rejected (409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 409', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"businessId\": \"{{businessId}}\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"staffId\": \"{{staffUserId}}\",\n  \"date\": \"{{bookingDate}}\",\n  \"startTime\": \"10:15\"\n}" },
+            "url": "{{baseUrl}}/appointments"
+          }
+        },
+        {
+          "name": "[Negative] R2: Past Date Rejected (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"businessId\": \"{{businessId}}\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"staffId\": \"{{staffUserId}}\",\n  \"date\": \"2020-01-01\",\n  \"startTime\": \"10:00\"\n}" },
+            "url": "{{baseUrl}}/appointments"
+          }
+        },
+        {
+          "name": "[Auth] Unauthenticated Booking (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/appointments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M7 — Appointment Management",
+      "item": [
+        {
+          "name": "[Positive] List Customer Appointments (Upcoming)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/appointments?timeframe=upcoming"
+          }
+        },
+        {
+          "name": "[Positive] Reschedule Appointment (M7 + M12 Email)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{bookingDate}}\",\n  \"startTime\": \"14:00\"\n}" },
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/reschedule"
+          }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Mark Appointment Completed (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" },
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "[Positive] Cancel Appointment (M7 + M12 Email)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Postman demo cancel\"\n}" },
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel"
+          }
+        },
+        {
+          "name": "[Negative] Double Cancel Rejected (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M8, M9 & M10 — Walk-in Queue, Status & Wait Time (R4, R5, R8)",
+      "item": [
+        {
+          "name": "[Positive] R4: Generate Walk-in Token (M8)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const j = pm.response.json(); pm.environment.set('tokenId', j.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"businessId\": \"{{businessId}}\",\n  \"serviceId\": \"{{serviceId}}\",\n  \"guestName\": \"Walk-in Guest\",\n  \"guestPhone\": \"9876543210\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens"
+          }
+        },
+        {
+          "name": "[Negative] Missing Guest Name Rejected (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"businessId\": \"{{businessId}}\",\n  \"serviceId\": \"{{serviceId}}\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens"
+          }
+        },
+        {
+          "name": "[Positive] R8: Get Queue Position & Wait Estimate (M10)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/queue/position/{{tokenId}}" }
+        },
+        {
+          "name": "[Positive] Get Queue Dashboard (Staff/Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }],
+            "url": "{{baseUrl}}/queue/dashboard?businessId={{businessId}}"
+          }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Access Queue Dashboard (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/queue/dashboard?businessId={{businessId}}"
+          }
+        },
+        {
+          "name": "[Negative] R5: Invalid Transition waiting -> completed (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens/{{tokenId}}/status"
+          }
+        },
+        {
+          "name": "[Positive] R5: Call Token (waiting -> called)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"called\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens/{{tokenId}}/status"
+          }
+        },
+        {
+          "name": "[Positive] R5: Start Service (called -> in-service)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"in-service\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens/{{tokenId}}/status"
+          }
+        },
+        {
+          "name": "[Positive] R5: Complete Token (in-service -> completed)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{staffToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" },
+            "url": "{{baseUrl}}/queue/tokens/{{tokenId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M11 — Business Dashboard",
+      "item": [
+        {
+          "name": "[Positive] Get Business Dashboard Summary (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/business/dashboard/summary"
+          }
+        },
+        {
+          "name": "[Negative] Invalid Date Format (400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/business/dashboard/summary?date=12-20-2026"
+          }
+        },
+        {
+          "name": "[Auth] R6: Customer Cannot Access Business Dashboard (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/business/dashboard/summary"
+          }
+        }
+      ]
+    }
+  ]
+}
+

@@ -68,22 +68,31 @@ const QueueDashboardPage = () => {
   }, []);
 
   // Fetch queue dashboard
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
     if (!business?._id) return;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await queueApi.getQueueDashboard(business._id, selectedDate);
       if (res.success) setDashboard(res.data);
     } catch {
-      toastRef.current.error('Failed to load queue dashboard');
+      if (!silent) toastRef.current.error('Failed to load queue dashboard');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [business, selectedDate]);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  // Auto-refresh every 15s for today's live queue (M10 / Rule R8)
+  useEffect(() => {
+    if (!business?._id || selectedDate !== todayStr) return;
+    const intervalId = setInterval(() => {
+      loadDashboard({ silent: true });
+    }, 15000);
+    return () => clearInterval(intervalId);
+  }, [business, selectedDate, todayStr, loadDashboard]);
 
   // Status transition handler
   const handleStatusUpdate = async (token, newStatus) => {

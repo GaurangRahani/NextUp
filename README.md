@@ -74,7 +74,7 @@ npm run seed              # Seeds 1 business, 5 services, 3 staff, 1 customer
 ## Test Coverage
 
 ```
-Backend (Jest + Supertest): 183 tests across 13 suites — all passing ✅
+Backend (Jest + Supertest): 184 tests across 13 suites — all passing ✅
 Frontend (Vitest + RTL):     69 tests across 11 suites — all passing ✅
 ```
 
@@ -106,9 +106,12 @@ NextUp/
 │   ├── routes/                 Express routers
 │   ├── utils/                  ApiError, sendResponse, jwt, emailService
 │   └── __tests__/              Jest + Supertest integration tests
+├── postman/                    Postman collection + environment (M0–M12)
 ├── API-CONTRACT.md             Full endpoint reference (M0–M12 documented)
+├── DEMO-SCRIPT.md              7-step final demo walkthrough
 ├── DESIGN-NOTES.md             Architecture decisions (D1–D9)
 ├── ER-DIAGRAM.md               Entity relationships & status transitions
+├── USER-GUIDE.md               Customer, Staff & Admin user guide
 └── README.md
 ```
 
