@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   createBusiness,
   getCurrentBusiness,
+  getPublicBusinesses,
   getDefaultBusiness,
   getBusinessById,
   updateBusiness,
@@ -11,7 +12,8 @@ const {
 const authenticate = require('../middleware/auth');
 const authorize = require('../middleware/authorize');
 
-// Public route for kiosks & customers
+// Public routes for kiosks & customers
+router.get('/public', getPublicBusinesses);
 router.get('/default', getDefaultBusiness);
 
 // M11: Business Dashboard (admin only) — registered before '/:id'

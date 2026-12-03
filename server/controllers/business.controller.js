@@ -71,6 +71,15 @@ const getCurrentBusiness = async (req, res) => {
 };
 
 /**
+ * Get all public businesses (for customer booking & walk-in selection)
+ * GET /api/v1/business/public
+ */
+const getPublicBusinesses = async (req, res) => {
+  const businesses = await Business.find().sort({ createdAt: 1 });
+  sendResponse(res, 200, businesses, 'Businesses fetched successfully');
+};
+
+/**
  * Get default business profile (Public for kiosks and walk-ins)
  * GET /api/v1/business/default
  */
@@ -352,6 +361,7 @@ const getBusinessDashboard = async (req, res, next) => {
 module.exports = {
   createBusiness,
   getCurrentBusiness,
+  getPublicBusinesses,
   getDefaultBusiness,
   getBusinessById,
   updateBusiness,

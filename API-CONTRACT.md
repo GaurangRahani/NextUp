@@ -252,7 +252,14 @@ No auth required.
 
 ---
 
-### 3. Get Business Profile by ID
+### 3. List All Public Businesses
+`GET /api/v1/business/public`
+- **Auth required:** No (Public endpoint for customers choosing a business to book or take a token)
+- **Response 200 (OK):** Array of business documents sorted by creation date.
+
+---
+
+### 4. Get Business Profile by ID
 `GET /api/v1/business/:id`
 - **Auth required:** No (Public endpoint for customers booking appointments)
 - **Response 200 (OK):**

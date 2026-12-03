@@ -164,6 +164,26 @@ describe('Module 2: Business Profile & Operating Hours', () => {
     });
   });
 
+  describe('GET /api/v1/business/public', () => {
+    it('lists all businesses publicly for customer and walk-in selection (200)', async () => {
+      const mockBusinesses = [
+        { _id: businessId, name: 'Apex Salon & Spa', timezone: 'Asia/Kolkata' },
+        { _id: '60d0fe4f5311236168a109de', name: 'City Dental Clinic', timezone: 'Asia/Kolkata' },
+      ];
+
+      jest.spyOn(Business, 'find').mockReturnValue({
+        sort: jest.fn().mockResolvedValue(mockBusinesses),
+      });
+
+      const res = await request(app).get('/api/v1/business/public');
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveLength(2);
+      expect(res.body.data[1].name).toBe('City Dental Clinic');
+    });
+  });
+
   describe('GET /api/v1/business/:id', () => {
     it('allows public user to view business profile by ID (200)', async () => {
       const mockBusiness = {
