@@ -69,7 +69,7 @@ npm run seed              # Seeds 1 business, 5 services, 3 staff, 1 customer
 | **M10** | Queue Position & Wait Time Estimation | ✅ Done | **R8** (D6 formula, 15s live polling) |
 | **M11** | Business Dashboard | ✅ Done | Mongo aggregation — appointments + queue + revenue |
 | **M12** | Email Notifications | ✅ Done | **R7** (Non-blocking, Resend — see D8 in DESIGN-NOTES) |
-| **M13** | Integration, Deployment & Demo | ⏳ Pending | End-to-end, Postman, Render + Vercel deploy |
+| **M13** | Integration, Deployment & Demo | ✅ Done | Postman, User Guide, Demo Script, Render + Vercel live |
 
 ## Test Coverage
 
@@ -121,8 +121,8 @@ NextUp/
 - `feat/m*` — one branch per module
 
 ## Live URLs
-- Frontend: _TBD (Vercel/Netlify after M13 deploy)_
-- Backend:  _TBD (Render/Railway after M13 deploy)_
+- Frontend: https://next-up-iota.vercel.app
+- Backend:  https://nextup-5x51.onrender.com (Health: `/api/v1/health`)
 
 ## Team
 MSC IT — Sem 3 Web & Mobile Dev Project
