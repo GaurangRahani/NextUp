@@ -250,7 +250,7 @@ const AppShell = ({ children }) => {
   const renderSidebarContent = (compact = false) => (
     <div className="flex h-full flex-col">
       {/* Brand */}
-      <div className={`flex items-center mb-4 ${compact ? 'justify-center' : 'gap-3'}`}>
+      <div className={`flex items-center mb-5 ${compact ? 'justify-center' : 'gap-3'}`}>
         <Link
           to={isAuthenticated ? '/dashboard' : '/'}
           title="NextUp Dashboard"
@@ -264,13 +264,6 @@ const AppShell = ({ children }) => {
           )}
         </Link>
       </div>
-
-      {/* Nav caption */}
-      {!compact && (
-        <p className="px-3 mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F5EFE6]/70">
-          NAVIGATE
-        </p>
-      )}
 
       {/* Nav items */}
       <nav
@@ -295,45 +288,17 @@ const AppShell = ({ children }) => {
                   : 'border-transparent text-[#F5EFE6] hover:border-[#3B7A9E]'
               }`}
             >
-              {compact ? (
+              <span className="inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center">
                 <NavIcon name={item.icon} />
-              ) : (
-                <>
-                  <span
-                    className={`inline-flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full border-[1.5px] font-mono text-[12px] leading-none ${
-                      active
-                        ? 'border-[#FFFFFF]/80 text-[#FFFFFF]'
-                        : 'border-[#4A5B78] text-[#F5EFE6]'
-                    }`}
-                  >
-                    {item.num}
-                  </span>
-                  <span className="truncate">{item.label}</span>
-                </>
-              )}
+              </span>
+              {!compact && <span className="truncate">{item.label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      {/* Bottom section: NOW SERVING + User chip */}
+      {/* Bottom section: User chip */}
       <div className="mt-auto pt-3 space-y-2.5">
-        <div
-          className={`rounded-[20px] bg-[#E06D2B] text-[#13294B] ${
-            compact ? 'px-2 py-2.5 text-center' : 'px-[16px] py-[12px]'
-          }`}
-        >
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#13294B]">
-            {compact ? 'SERV' : 'NOW SERVING'}
-          </p>
-          <p
-            className={`mt-0.5 font-mono font-medium leading-none tracking-[-0.04em] text-[#13294B] ${
-              compact ? 'text-[22px]' : 'text-[36px]'
-            }`}
-          >
-            {formatTokenTwoDigit(nowServing)}
-          </p>
-        </div>
 
         {isAuthenticated ? (
           compact ? (

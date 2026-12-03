@@ -70,9 +70,11 @@ describe('AppShell sidebar navigation & hover collapse/expand', () => {
     const sidebar = screen.getByTestId('desktop-sidebar');
     expect(sidebar).toHaveAttribute('data-expanded', 'false');
     expect(screen.queryByRole('button', { name: /collapse sidebar/i })).not.toBeInTheDocument();
-    expect(screen.getByText('SERV')).toBeInTheDocument();
+    expect(screen.queryByText('SERV')).not.toBeInTheDocument();
+    expect(screen.queryByText('NOW SERVING')).not.toBeInTheDocument();
+    expect(screen.queryByText('NAVIGATE')).not.toBeInTheDocument();
 
-    // Crisp page icons shown instead of 01..07 buttons in collapsed mode
+    // Crisp page icons shown in collapsed mode
     expect(container.querySelector('[data-icon="dashboard"]')).toBeInTheDocument();
     expect(container.querySelector('[data-icon="appointments"]')).toBeInTheDocument();
     expect(container.querySelector('[data-icon="queue"]')).toBeInTheDocument();
@@ -81,15 +83,17 @@ describe('AppShell sidebar navigation & hover collapse/expand', () => {
     expect(container.querySelector('[data-icon="services"]')).toBeInTheDocument();
     expect(container.querySelector('[data-icon="staff"]')).toBeInTheDocument();
 
-    // Hover expands automatically
+    // Hover expands automatically, keeps page icons (no 01..07 numbers) and omits NAVIGATE/NOW SERVING
     fireEvent.mouseEnter(sidebar);
     expect(sidebar).toHaveAttribute('data-expanded', 'true');
-    expect(screen.getAllByText('NOW SERVING').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('NAVIGATE')).toBeInTheDocument();
+    expect(screen.queryByText('NAVIGATE')).not.toBeInTheDocument();
+    expect(screen.queryByText('NOW SERVING')).not.toBeInTheDocument();
+    expect(screen.queryByText('01')).not.toBeInTheDocument();
+    expect(sidebar.querySelector('[data-icon="dashboard"]')).toBeInTheDocument();
+    expect(sidebar.querySelector('[data-icon="staff"]')).toBeInTheDocument();
 
     // Mouse leave collapses automatically
     fireEvent.mouseLeave(sidebar);
     expect(sidebar).toHaveAttribute('data-expanded', 'false');
-    expect(screen.getByText('SERV')).toBeInTheDocument();
   });
 });
