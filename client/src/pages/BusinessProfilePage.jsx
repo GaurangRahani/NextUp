@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import Chip from '../components/ui/Chip';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
+import { AuthContext } from '../context/AuthContext';
 import { getCurrentBusiness, createBusiness, updateBusiness } from '../api/businessApi';
 
 const DEFAULT_DAYS = [
@@ -31,9 +34,13 @@ const BusinessProfilePage = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [justCreated, setJustCreated] = useState(false);
   const [errors, setErrors] = useState({});
 
   const toast = useToast();
+  const auth = useContext(AuthContext);
+  const [searchParams] = useSearchParams();
+  const isOnboarding = searchParams.get('onboarding') === '1';
 
   useEffect(() => {
     const fetchBusiness = async () => {
@@ -116,7 +123,11 @@ const BusinessProfilePage = () => {
       } else {
         const res = await createBusiness(payload);
         setBusinessId(res.data._id);
-        toast.success(res.message || 'Business profile created successfully');
+        setJustCreated(true);
+        if (auth?.refreshUser) {
+          await auth.refreshUser();
+        }
+        toast.success(res.message || 'Business profile created! Now add your services.');
       }
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to save business profile';
@@ -138,6 +149,39 @@ const BusinessProfilePage = () => {
 
   return (
     <PageWrapper title="Business Profile & Operating Hours">
+      {(isOnboarding || !businessId || justCreated) && (
+        <div className="mb-6 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 text-[#13294B]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <Chip variant={justCreated ? 'slate' : 'orange'}>
+                {justCreated ? 'STEP 1 COMPLETE' : 'BUSINESS SETUP · STEP 1 OF 3'}
+              </Chip>
+              <h2 className="mt-2 text-lg font-semibold text-[#13294B]">
+                {justCreated
+                  ? 'Your business profile is live! Continue setting up services and staff.'
+                  : 'Create your business bio & operating hours to get started'}
+              </h2>
+              <p className="text-sm text-[#4A5B78] mt-0.5">
+                01 Business Bio &amp; Hours → 02 Services &amp; Pricing → 03 Staff &amp; Assignments
+              </p>
+            </div>
+            {businessId && (
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Link to="/services">
+                  <Button variant="primary" size="sm">
+                    Next: Add Services →
+                  </Button>
+                </Link>
+                <Link to="/staff">
+                  <Button variant="secondary" size="sm">
+                    Manage Staff
+                  </Button>
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}
         <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">

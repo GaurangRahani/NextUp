@@ -97,4 +97,14 @@ describe('Dashboard Page', () => {
     expect(screen.getByRole('button', { name: 'Open queue desk' })).toBeInTheDocument();
     expect(screen.getByText('Queue desk')).toBeInTheDocument();
   });
+
+  it('shows 3-step business onboarding for unlinked admin and skips default salon fallback', async () => {
+    renderWithUser({ _id: 'adm1', name: 'New Owner', role: 'admin', businessId: null });
+
+    expect(
+      await screen.findByText('Launch your own business in 3 steps')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Create your business/i })).toBeInTheDocument();
+    expect(businessApi.getDefaultBusiness).not.toHaveBeenCalled();
+  });
 });

@@ -69,20 +69,29 @@ const Dashboard = () => {
     return raw.split(/\s+/)[0];
   }, [user?.name]);
 
+  const isUnlinkedAdmin = user?.role === 'admin' && !user?.businessId;
+
   const loadDashboardData = useCallback(async () => {
     try {
       setLoading(true);
       const [apptRes, bizRes] = await Promise.allSettled([
         getAppointments({}),
-        user?.businessId ? getCurrentBusiness() : getDefaultBusiness(),
+        isUnlinkedAdmin
+          ? Promise.resolve({ success: false, data: null })
+          : user?.businessId
+          ? getCurrentBusiness()
+          : getDefaultBusiness(),
       ]);
 
       if (apptRes.status === 'fulfilled' && apptRes.value?.success) {
         setAppointments(apptRes.value.data || []);
       }
 
-      const businessId =
-        bizRes.status === 'fulfilled' ? bizRes.value?.data?._id : user?.businessId;
+      const businessId = isUnlinkedAdmin
+        ? null
+        : bizRes.status === 'fulfilled'
+        ? bizRes.value?.data?._id
+        : user?.businessId;
 
       if (businessId) {
         const qRes = await queueApi.getTodayQueue(businessId);
@@ -120,7 +129,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [user?._id, user?.businessId, user?.name]);
+  }, [isUnlinkedAdmin, user?._id, user?.businessId, user?.name]);
 
   useEffect(() => {
     loadDashboardData();
@@ -234,6 +243,10 @@ const Dashboard = () => {
     <Link to="/book">
       <Button variant="default">Book a slot</Button>
     </Link>
+  ) : isUnlinkedAdmin ? (
+    <Link to="/business/profile?onboarding=1">
+      <Button variant="primary">Create your business →</Button>
+    </Link>
   ) : user?.role === 'admin' ? (
     <Link to="/business-dashboard">
       <Button variant="default">Open analytics</Button>
@@ -256,6 +269,48 @@ const Dashboard = () => {
         </div>
       ) : (
         <div className="space-y-5">
+          {isUnlinkedAdmin && (
+            <section className="nu-card p-6 bg-[#EFE6D8]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                <div>
+                  <Chip variant="orange">ONBOARDING · NEW BUSINESS</Chip>
+                  <h2 className="mt-2 text-[26px] font-semibold text-[#13294B] leading-tight">
+                    Launch your own business in 3 steps
+                  </h2>
+                  <p className="text-sm text-[#4A5B78] mt-1">
+                    Set up your business profile, add your services and pricing, and add staff members so customers can book with you.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Link
+                  to="/business/profile?onboarding=1"
+                  className="nu-option bg-[#E06D2B] text-[#13294B] p-4 block"
+                >
+                  <span className="font-mono text-xs uppercase tracking-[0.08em]">STEP 01</span>
+                  <p className="mt-1 text-lg font-semibold">Business bio &amp; hours</p>
+                  <p className="text-xs text-[#13294B] mt-1">Name, address, timezone &amp; weekly slots</p>
+                </Link>
+                <Link
+                  to="/services"
+                  className="nu-option bg-[#F5EFE6] text-[#13294B] p-4 block"
+                >
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#4A5B78]">STEP 02</span>
+                  <p className="mt-1 text-lg font-semibold">Add services</p>
+                  <p className="text-xs text-[#4A5B78] mt-1">Define durations, prices &amp; descriptions</p>
+                </Link>
+                <Link
+                  to="/staff"
+                  className="nu-option bg-[#3B7A9E] text-[#FFFFFF] p-4 block"
+                >
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#FFFFFF]/80">STEP 03</span>
+                  <p className="mt-1 text-lg font-semibold text-[#FFFFFF]">Add staff</p>
+                  <p className="text-xs text-[#FFFFFF]/90 mt-1">Invite specialists &amp; assign services</p>
+                </Link>
+              </div>
+            </section>
+          )}
           {/* Row 1: Next Up Ticket | Your place in line | 3 stacked action cards */}
           <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr_1fr] gap-[18px]">
             {/* 1. Slate Ticket */}
