@@ -448,5 +448,32 @@ describe('Module 12: Email Notifications (Decision D8, Rule R7)', () => {
         { message: 'Invalid API key' }
       );
     });
+
+    it('EMAIL_ENABLED=true with BREVO_API_KEY sends via Brevo HTTP API without throwing on error', async () => {
+      process.env.EMAIL_ENABLED = 'true';
+      process.env.BREVO_API_KEY = 'xkeysib_mock_key';
+      process.env.EMAIL_FROM = 'support.teammatch@gmail.com';
+      delete process.env.RESEND_API_KEY;
+
+      const originalFetch = global.fetch;
+      global.fetch = jest.fn().mockResolvedValue({ ok: true });
+
+      await emailService.sendAppointmentConfirmation({
+        to: 'customer@example.com',
+        name: 'Customer',
+        service: 'Haircut',
+        date: '2026-12-20',
+        startTime: '10:00',
+        staffName: 'Rahul',
+      });
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://api.brevo.com/v3/smtp/email',
+        expect.objectContaining({ method: 'POST' })
+      );
+
+      global.fetch = originalFetch;
+      delete process.env.BREVO_API_KEY;
+    });
   });
 });

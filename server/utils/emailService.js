@@ -28,13 +28,42 @@ const dispatchEmail = async ({ to, subject, html, devSummary }) => {
       return;
     }
 
+    const from = process.env.EMAIL_FROM || 'noreply@nextup.app';
+
+    // Prefer Brevo HTTP API when BREVO_API_KEY is configured (sends to any recipient without custom domain)
+    const brevoKey = process.env.BREVO_API_KEY;
+    if (brevoKey) {
+      const senderEmail = from.includes('<')
+        ? from.match(/<([^>]+)>/)?.[1] || from
+        : from;
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: 'NextUp', email: senderEmail },
+          to: [{ email: recipient }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => response.statusText);
+        console.error(`[EMAIL:ERROR] Brevo API returned ${response.status}:`, errBody);
+      }
+      return;
+    }
+
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       console.error('[EMAIL:ERROR] RESEND_API_KEY is not configured');
       return;
     }
 
-    const from = process.env.EMAIL_FROM || 'noreply@nextup.app';
     const resend = new Resend(apiKey);
     const result = await resend.emails.send({
       from,
