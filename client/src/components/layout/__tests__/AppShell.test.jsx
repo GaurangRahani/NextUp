@@ -26,7 +26,7 @@ const renderShell = (user, route = '/dashboard') =>
     </AuthContext.Provider>
   );
 
-describe('AppShell sidebar navigation & collapse behavior', () => {
+describe('AppShell sidebar navigation & hover collapse/expand', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     businessApi.getDefaultBusiness.mockResolvedValue({
@@ -59,17 +59,37 @@ describe('AppShell sidebar navigation & collapse behavior', () => {
     expect(screen.getAllByRole('link', { name: 'Take a token' }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('collapses and expands desktop sidebar on toggle click', () => {
-    renderShell({ _id: 'adm1', name: 'Dev Barot', role: 'admin', businessId: 'biz1' });
+  it('renders page icons when collapsed by default and expands/collapses on mouse hover', () => {
+    const { container } = renderShell({
+      _id: 'adm1',
+      name: 'Dev Barot',
+      role: 'admin',
+      businessId: 'biz1',
+    });
 
-    const collapseBtn = screen.getByRole('button', { name: 'Collapse sidebar' });
-    fireEvent.click(collapseBtn);
-
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    const sidebar = screen.getByTestId('desktop-sidebar');
+    expect(sidebar).toHaveAttribute('data-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /collapse sidebar/i })).not.toBeInTheDocument();
     expect(screen.getByText('SERV')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
-    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
+    // Crisp page icons shown instead of 01..07 buttons in collapsed mode
+    expect(container.querySelector('[data-icon="dashboard"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="appointments"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="queue"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="analytics"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="business"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="services"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-icon="staff"]')).toBeInTheDocument();
+
+    // Hover expands automatically
+    fireEvent.mouseEnter(sidebar);
+    expect(sidebar).toHaveAttribute('data-expanded', 'true');
     expect(screen.getAllByText('NOW SERVING').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('NAVIGATE')).toBeInTheDocument();
+
+    // Mouse leave collapses automatically
+    fireEvent.mouseLeave(sidebar);
+    expect(sidebar).toHaveAttribute('data-expanded', 'false');
+    expect(screen.getByText('SERV')).toBeInTheDocument();
   });
 });
