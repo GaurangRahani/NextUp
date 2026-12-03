@@ -654,7 +654,7 @@ No auth required.
 
 ### 1. Book an Appointment
 `POST /api/v1/appointments`
-- **Auth required:** Yes (`Bearer <token>`, customer, staff, or admin)
+- **Auth required:** Yes (`Bearer <token>`, role: `customer` only — Rule R6)
 - **Request Body:**
 ```json
 {
@@ -710,6 +710,7 @@ No auth required.
 - **Error Responses:**
   - `400 Bad Request`: Missing fields, service inactive/nonexistent, staff not assigned to service (Rule R2), appointment outside business hours (Rule R2), appointment in the past (Rule R2).
   - `401 Unauthorized`: Missing or invalid token.
+  - `403 Forbidden`: Staff or admin role attempting to book an appointment (Rule R6).
 
 ---
 

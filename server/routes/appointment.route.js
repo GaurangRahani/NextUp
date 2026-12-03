@@ -13,7 +13,7 @@ const {
 
 router
   .route('/')
-  .post(authenticate, bookAppointment)
+  .post(authenticate, authorize('customer'), bookAppointment)
   .get(authenticate, getAppointments);
 
 router

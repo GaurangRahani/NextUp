@@ -60,7 +60,6 @@ const bookAppointment = async (req, res) => {
     date,
     startTime,
     notes,
-    customerId,
   } = req.body;
 
   // 1. Missing fields check
@@ -256,11 +255,8 @@ const bookAppointment = async (req, res) => {
     assignedStaffUserId = staffProfile.userId;
   }
 
-  // 8. Determine Customer
-  let targetCustomerId = req.user._id;
-  if (customerId && (req.user.role === 'admin' || req.user.role === 'staff')) {
-    targetCustomerId = customerId;
-  }
+  // 8. Customer is always the authenticated customer (Rule R6)
+  const targetCustomerId = req.user._id;
 
   // 9. Create Appointment with DB safeguard for concurrency (Decision D3)
   let appointment;

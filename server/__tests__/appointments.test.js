@@ -352,6 +352,44 @@ describe('Module 5: Appointment Booking (Rule R2)', () => {
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
     });
+
+    it('R6: rejects staff and admin from booking an appointment (403 Forbidden)', async () => {
+      const futureDate = getFutureDateString(7);
+      const staffToken = generateToken({ id: staffUserId1, role: 'staff' });
+      const adminToken = generateToken({ id: '60d0fe4f5311236168a109af', role: 'admin' });
+
+      jest.spyOn(User, 'findById').mockResolvedValueOnce({
+        _id: staffUserId1,
+        name: 'Rahul Sharma',
+        email: 'rahul@nextup.com',
+        role: 'staff',
+        businessId,
+      });
+
+      const staffRes = await request(app)
+        .post('/api/v1/appointments')
+        .set('Authorization', `Bearer ${staffToken}`)
+        .send({ businessId, serviceId, date: futureDate, startTime: '10:00' });
+
+      expect(staffRes.status).toBe(403);
+      expect(staffRes.body.success).toBe(false);
+
+      jest.spyOn(User, 'findById').mockResolvedValueOnce({
+        _id: '60d0fe4f5311236168a109af',
+        name: 'Admin User',
+        email: 'admin@nextup.com',
+        role: 'admin',
+        businessId,
+      });
+
+      const adminRes = await request(app)
+        .post('/api/v1/appointments')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ businessId, serviceId, date: futureDate, startTime: '10:00' });
+
+      expect(adminRes.status).toBe(403);
+      expect(adminRes.body.success).toBe(false);
+    });
   });
 
   describe('GET /api/v1/appointments', () => {

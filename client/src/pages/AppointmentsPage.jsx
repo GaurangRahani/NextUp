@@ -185,9 +185,11 @@ const AppointmentsPage = () => {
               : 'Manage customer appointments, track attendance, and record completions.'}
           </p>
         </div>
-        <Link to="/book">
-          <Button>+ Book New Appointment</Button>
-        </Link>
+        {user?.role === 'customer' && (
+          <Link to="/book">
+            <Button>+ Book New Appointment</Button>
+          </Link>
+        )}
       </div>
 
       {/* Tabs & Filter Bar */}
@@ -255,7 +257,7 @@ const AppointmentsPage = () => {
               ? 'You have no scheduled upcoming appointments.'
               : 'No past appointment history found.'}
           </p>
-          {activeTab === 'upcoming' && (
+          {activeTab === 'upcoming' && user?.role === 'customer' && (
             <div className="pt-2">
               <Link to="/book">
                 <Button size="sm">Book an Appointment Now</Button>

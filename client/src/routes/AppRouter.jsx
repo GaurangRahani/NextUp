@@ -40,7 +40,7 @@ const AppRouter = () => (
           <Route
             path="/book"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={['customer']}>
                 <BookAppointmentPage />
               </ProtectedRoute>
             }

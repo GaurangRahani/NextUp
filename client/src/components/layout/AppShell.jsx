@@ -90,28 +90,35 @@ const AppShell = ({ children }) => {
     navigate('/login');
   };
 
-  const navItems = [
-    { num: '01', label: 'Home', to: '/', match: ['/'] },
+  const rawNavItems = [
+    { label: 'Home', to: '/', match: ['/'] },
     ...(isAuthenticated
       ? [
-          { num: '02', label: 'Dashboard', to: '/dashboard', match: ['/dashboard'] },
-          { num: '03', label: 'Book a slot', to: '/book', match: ['/book'] },
-          { num: '04', label: 'Appointments', to: '/appointments', match: ['/appointments'] },
+          { label: 'Dashboard', to: '/dashboard', match: ['/dashboard'] },
+          ...(user?.role === 'customer'
+            ? [{ label: 'Book a slot', to: '/book', match: ['/book'] }]
+            : []),
+          { label: 'Appointments', to: '/appointments', match: ['/appointments'] },
         ]
       : []),
-    { num: '05', label: 'Walk-in kiosk', to: '/walk-in', match: ['/walk-in', '/kiosk'] },
+    { label: 'Walk-in kiosk', to: '/walk-in', match: ['/walk-in', '/kiosk'] },
     ...(isAuthenticated && (user?.role === 'staff' || user?.role === 'admin')
-      ? [{ num: '06', label: 'Queue desk', to: '/queue', match: ['/queue'] }]
+      ? [{ label: 'Queue desk', to: '/queue', match: ['/queue'] }]
       : []),
     ...(isAuthenticated && user?.role === 'admin'
       ? [
-          { num: '07', label: 'Analytics', to: '/business-dashboard', match: ['/business-dashboard'] },
-          { num: '08', label: 'Business', to: '/business/profile', match: ['/business/profile'] },
-          { num: '09', label: 'Services', to: '/services', match: ['/services'] },
-          { num: '10', label: 'Staff', to: '/staff', match: ['/staff'] },
+          { label: 'Analytics', to: '/business-dashboard', match: ['/business-dashboard'] },
+          { label: 'Business', to: '/business/profile', match: ['/business/profile'] },
+          { label: 'Services', to: '/services', match: ['/services'] },
+          { label: 'Staff', to: '/staff', match: ['/staff'] },
         ]
       : []),
   ];
+
+  const navItems = rawNavItems.map((item, idx) => ({
+    ...item,
+    num: String(idx + 1).padStart(2, '0'),
+  }));
 
   const isNavActive = (item) => item.match.includes(location.pathname);
 
