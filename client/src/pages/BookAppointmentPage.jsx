@@ -6,7 +6,7 @@ import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
 import useAuth from '../hooks/useAuth';
-import { getCurrentBusiness } from '../api/businessApi';
+import { getCurrentBusiness, getPublicBusinesses } from '../api/businessApi';
 import { getServices } from '../api/serviceApi';
 import { getStaff } from '../api/staffApi';
 import { bookAppointment } from '../api/appointmentApi';
@@ -33,6 +33,7 @@ const BookAppointmentPage = () => {
   const [step, setStep] = useState(1);
 
   // Data state
+  const [businesses, setBusinesses] = useState([]);
   const [business, setBusiness] = useState(null);
   const [services, setServices] = useState([]);
   const [staffList, setStaffList] = useState([]);
@@ -59,16 +60,33 @@ const BookAppointmentPage = () => {
     return now.toISOString().split('T')[0];
   }, []);
 
-  // Fetch initial business & services
+  // Fetch initial businesses & services
   const loadInitialData = useCallback(async () => {
     try {
       setLoading(true);
-      const bizRes = await getCurrentBusiness();
-      if (bizRes.success && bizRes.data) {
-        setBusiness(bizRes.data);
+      let list = [];
+      try {
+        const pubRes = await getPublicBusinesses();
+        if (pubRes?.success && Array.isArray(pubRes.data) && pubRes.data.length > 0) {
+          list = pubRes.data;
+        }
+      } catch {
+        // fallback below
+      }
 
-        // Fetch active services for this business
-        const svcRes = await getServices(bizRes.data._id, false);
+      if (list.length === 0) {
+        const bizRes = await getCurrentBusiness();
+        if (bizRes?.success && bizRes.data) {
+          list = [bizRes.data];
+        }
+      }
+
+      if (list.length > 0) {
+        setBusinesses(list);
+        const initialBiz = list[0];
+        setBusiness(initialBiz);
+
+        const svcRes = await getServices(initialBiz._id, false);
         if (svcRes.success && svcRes.data) {
           setServices(svcRes.data);
         }
@@ -79,6 +97,28 @@ const BookAppointmentPage = () => {
       setLoading(false);
     }
   }, [toast]);
+
+  const handleBusinessChange = async (newBusinessId) => {
+    const chosen = businesses.find((b) => b._id === newBusinessId);
+    if (!chosen) return;
+    setBusiness(chosen);
+    setSelectedService(null);
+    setSelectedStaff('any');
+    setSelectedDate('');
+    setSelectedTime('');
+    setApiSlots([]);
+    setStaffList([]);
+    try {
+      const svcRes = await getServices(chosen._id, false);
+      if (svcRes.success && svcRes.data) {
+        setServices(svcRes.data);
+      } else {
+        setServices([]);
+      }
+    } catch {
+      setServices([]);
+    }
+  };
 
   useEffect(() => {
     loadInitialData();
@@ -369,6 +409,29 @@ const BookAppointmentPage = () => {
         {/* Step 1: Select Service */}
         {step === 1 && (
           <div className="space-y-4">
+            {businesses.length > 1 && (
+              <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label
+                  htmlFor="bookingBusinessSelect"
+                  className="text-sm font-semibold text-[#13294B]"
+                >
+                  Choose Business
+                </label>
+                <select
+                  id="bookingBusinessSelect"
+                  value={business?._id || ''}
+                  onChange={(e) => handleBusinessChange(e.target.value)}
+                  className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-2 text-sm font-medium text-[#13294B]"
+                >
+                  {businesses.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">1. Select a Service</h2>
               <span className="text-xs text-gray-500">

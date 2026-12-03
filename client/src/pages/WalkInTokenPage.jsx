@@ -6,7 +6,7 @@ import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
 import useAuth from '../hooks/useAuth';
-import { getCurrentBusiness, getDefaultBusiness } from '../api/businessApi';
+import { getCurrentBusiness, getDefaultBusiness, getPublicBusinesses } from '../api/businessApi';
 import { getServices } from '../api/serviceApi';
 import { queueApi } from '../api/queueApi';
 
@@ -14,6 +14,7 @@ const WalkInTokenPage = () => {
   const { user } = useAuth();
   const toast = useToast();
 
+  const [businesses, setBusinesses] = useState([]);
   const [business, setBusiness] = useState(null);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,17 +37,73 @@ const WalkInTokenPage = () => {
   const [todayTokens, setTodayTokens] = useState([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
 
+  const loadBusinessContext = useCallback(async (biz) => {
+    if (!biz) return;
+    setBusiness(biz);
+    setSelectedServiceId('');
+
+    const svcRes = await getServices(biz._id, false);
+    if (svcRes.success && svcRes.data) {
+      const activeOnly = svcRes.data.filter((s) => s.isActive);
+      setServices(activeOnly);
+      if (activeOnly.length > 0) {
+        setSelectedServiceId(activeOnly[0]._id);
+      }
+    } else {
+      setServices([]);
+    }
+
+    try {
+      const qRes = await queueApi.getTodayQueue(biz._id);
+      if (qRes.success && qRes.data) {
+        setTodayTokens(qRes.data);
+      } else {
+        setTodayTokens([]);
+      }
+    } catch {
+      setTodayTokens([]);
+    }
+  }, []);
+
   // Load business & services
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      let list = [];
       let biz = null;
 
-      // Try authenticated business first, then default public
-      if (user) {
+      // Staff/admin with their own business stay scoped to it; customers/guests can pick any business
+      if (user && (user.role === 'staff' || user.role === 'admin') && user.businessId) {
         try {
           const bizRes = await getCurrentBusiness();
-          if (bizRes.success && bizRes.data) biz = bizRes.data;
+          if (bizRes.success && bizRes.data) {
+            biz = bizRes.data;
+            list = [biz];
+          }
+        } catch {
+          // fallback
+        }
+      }
+
+      if (list.length === 0) {
+        try {
+          const pubRes = await getPublicBusinesses();
+          if (pubRes?.success && Array.isArray(pubRes.data) && pubRes.data.length > 0) {
+            list = pubRes.data;
+            biz = list[0];
+          }
+        } catch {
+          // fallback
+        }
+      }
+
+      if (!biz && user) {
+        try {
+          const bizRes = await getCurrentBusiness();
+          if (bizRes.success && bizRes.data) {
+            biz = bizRes.data;
+            list = [biz];
+          }
         } catch {
           // fallback
         }
@@ -56,37 +113,20 @@ const WalkInTokenPage = () => {
         const defaultBizRes = await getDefaultBusiness();
         if (defaultBizRes.success && defaultBizRes.data) {
           biz = defaultBizRes.data;
+          list = [biz];
         }
       }
 
       if (biz) {
-        setBusiness(biz);
-        // Load active services
-        const svcRes = await getServices(biz._id, false);
-        if (svcRes.success && svcRes.data) {
-          const activeOnly = svcRes.data.filter((s) => s.isActive);
-          setServices(activeOnly);
-          if (activeOnly.length > 0) {
-            setSelectedServiceId(activeOnly[0]._id);
-          }
-        }
-
-        // Load today's queue
-        try {
-          const qRes = await queueApi.getTodayQueue(biz._id);
-          if (qRes.success && qRes.data) {
-            setTodayTokens(qRes.data);
-          }
-        } catch {
-          // Non-critical
-        }
+        setBusinesses(list);
+        await loadBusinessContext(biz);
       }
     } catch (err) {
       toast.error('Failed to load business details for walk-in kiosk.');
     } finally {
       setLoading(false);
     }
-  }, [user, toast]);
+  }, [user, toast, loadBusinessContext]);
 
   useEffect(() => {
     loadData();
@@ -240,6 +280,33 @@ const WalkInTokenPage = () => {
             </div>
           </div>
         </div>
+
+        {/* Multi-Business Selector (when multiple businesses exist) */}
+        {!issuedToken && businesses.length > 1 && (
+          <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label
+              htmlFor="kioskBusinessSelect"
+              className="text-sm font-semibold text-[#13294B]"
+            >
+              Select Business
+            </label>
+            <select
+              id="kioskBusinessSelect"
+              value={business?._id || ''}
+              onChange={(e) => {
+                const chosen = businesses.find((b) => b._id === e.target.value);
+                if (chosen) loadBusinessContext(chosen);
+              }}
+              className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-2 text-sm font-medium text-[#13294B]"
+            >
+              {businesses.map((b) => (
+                <option key={b._id} value={b._id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Main Content: If token generated -> Show Digital Token Pass */}
         {issuedToken ? (

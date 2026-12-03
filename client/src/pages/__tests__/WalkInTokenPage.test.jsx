@@ -50,6 +50,10 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    businessApi.getPublicBusinesses.mockResolvedValue({
+      success: true,
+      data: [mockBusiness],
+    });
     businessApi.getCurrentBusiness.mockResolvedValue({
       success: true,
       data: mockBusiness,
@@ -161,5 +165,56 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Issue My Token/i })).toBeInTheDocument();
     });
+  });
+
+  it('allows switching business when multiple registered businesses exist', async () => {
+    const secondBusiness = {
+      _id: 'biz2',
+      name: 'City Dental Clinic',
+    };
+    const dentalServices = [
+      { _id: 'srv99', name: 'Dental Cleaning', duration: 30, price: 600, isActive: true },
+    ];
+    const dentalQueue = [
+      {
+        _id: 'tok99',
+        tokenNumber: 1,
+        guestName: 'Asha',
+        status: 'waiting',
+        serviceId: { name: 'Dental Cleaning' },
+      },
+    ];
+
+    businessApi.getPublicBusinesses.mockResolvedValue({
+      success: true,
+      data: [mockBusiness, secondBusiness],
+    });
+    serviceApi.getServices.mockImplementation(async (businessId) => {
+      if (businessId === 'biz2') {
+        return { success: true, data: dentalServices };
+      }
+      return { success: true, data: mockServices };
+    });
+    queueApi.getTodayQueue.mockImplementation(async (businessId) => {
+      if (businessId === 'biz2') {
+        return { success: true, data: dentalQueue };
+      }
+      return { success: true, data: mockTodayQueue };
+    });
+
+    renderWithAuth({ _id: 'u1', name: 'Bob Builder', role: 'customer' });
+
+    const businessSelect = await screen.findByLabelText(/Select Business/i);
+    expect(businessSelect).toBeInTheDocument();
+
+    fireEvent.change(businessSelect, { target: { value: 'biz2' } });
+
+    await waitFor(() => {
+      expect(serviceApi.getServices).toHaveBeenCalledWith('biz2', false);
+      expect(queueApi.getTodayQueue).toHaveBeenCalledWith('biz2');
+    });
+
+    expect(await screen.findByRole('heading', { name: 'City Dental Clinic' })).toBeInTheDocument();
+    expect(screen.getByText('Asha')).toBeInTheDocument();
   });
 });

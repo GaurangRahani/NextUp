@@ -81,6 +81,10 @@ describe('BookAppointmentPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    businessApi.getPublicBusinesses.mockResolvedValue({
+      success: true,
+      data: [mockBusiness],
+    });
     businessApi.getCurrentBusiness.mockResolvedValue({
       success: true,
       data: mockBusiness,
@@ -197,5 +201,41 @@ describe('BookAppointmentPage', () => {
     // Conflicting slot 09:30 should be disabled
     const slot0930 = await screen.findByRole('button', { name: '09:30' });
     expect(slot0930).toBeDisabled();
+  });
+
+  it('allows customer to switch between multiple registered businesses', async () => {
+    const secondBusiness = {
+      _id: 'biz2',
+      name: 'City Dental Clinic',
+      timezone: 'Asia/Kolkata',
+      operatingHours: mockBusiness.operatingHours,
+    };
+    const dentalServices = [
+      { _id: 'srv99', name: 'Dental Checkup', duration: 30, price: 800, isActive: true },
+    ];
+
+    businessApi.getPublicBusinesses.mockResolvedValue({
+      success: true,
+      data: [mockBusiness, secondBusiness],
+    });
+    serviceApi.getServices.mockImplementation(async (businessId) => {
+      if (businessId === 'biz2') {
+        return { success: true, data: dentalServices };
+      }
+      return { success: true, data: mockServices };
+    });
+
+    renderWithAuth();
+
+    const businessSelect = await screen.findByLabelText(/Choose Business/i);
+    expect(businessSelect).toBeInTheDocument();
+    expect(screen.getByText('Haircut & Styling')).toBeInTheDocument();
+
+    fireEvent.change(businessSelect, { target: { value: 'biz2' } });
+
+    await waitFor(() => {
+      expect(serviceApi.getServices).toHaveBeenCalledWith('biz2', false);
+    });
+    expect(await screen.findByText('Dental Checkup')).toBeInTheDocument();
   });
 });
