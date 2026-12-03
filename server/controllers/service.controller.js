@@ -171,7 +171,7 @@ const deleteService = async (req, res) => {
         isActive: false,
         isDeactivated: true,
       },
-      'Service has upcoming appointments and was deactivated instead of deleted (Rule R3)'
+      'Service has upcoming appointments and was deactivated instead of deleted'
     );
   }
 

@@ -113,7 +113,7 @@ const bookAppointment = async (req, res) => {
 
   const businessTimezone = business.timezone || 'Asia/Kolkata';
   if (isDateTimeInPast(appointmentDate, startTime, businessTimezone, 1)) {
-    throw new ApiError(400, 'Rule R2: Appointment cannot be scheduled in the past');
+    throw new ApiError(400, 'Appointment cannot be scheduled in the past');
   }
 
   // 6. Rule R2: Check operating hours for day of week
@@ -123,7 +123,7 @@ const bookAppointment = async (req, res) => {
   if (!operatingDay || operatingDay.isClosed) {
     throw new ApiError(
       400,
-      `Rule R2: Business is closed on ${dayOfWeek}`
+      `Business is closed on ${dayOfWeek}`
     );
   }
 
@@ -133,7 +133,7 @@ const bookAppointment = async (req, res) => {
   if (startMinutes < openMinutes || endMinutes > closeMinutes) {
     throw new ApiError(
       400,
-      `Rule R2: Appointment must fit inside business operating hours (${operatingDay.open} - ${operatingDay.close}) for ${dayOfWeek}`
+      `Appointment must fit inside business operating hours (${operatingDay.open} - ${operatingDay.close}) for ${dayOfWeek}`
     );
   }
 
@@ -151,7 +151,7 @@ const bookAppointment = async (req, res) => {
     if (candidates.length === 0) {
       throw new ApiError(
         400,
-        'Rule R2: No active staff members are assigned to this service'
+        'No active staff members are assigned to this service'
       );
     }
 
@@ -173,7 +173,7 @@ const bookAppointment = async (req, res) => {
     if (availableCandidates.length === 0) {
       throw new ApiError(
         409,
-        'Rule R1: No qualified staff members are available at this time slot'
+        'No qualified staff members are available at this time slot'
       );
     }
 
@@ -232,7 +232,7 @@ const bookAppointment = async (req, res) => {
     if (!isAssigned) {
       throw new ApiError(
         400,
-        'Rule R2: Staff member is not assigned to this service'
+        'Staff member is not assigned to this service'
       );
     }
 
@@ -248,7 +248,7 @@ const bookAppointment = async (req, res) => {
     if (conflict) {
       throw new ApiError(
         409,
-        'Rule R1: An overlapping appointment already exists for this staff member'
+        'An overlapping appointment already exists for this staff member'
       );
     }
 
@@ -276,7 +276,7 @@ const bookAppointment = async (req, res) => {
     if (err.code === 11000) {
       throw new ApiError(
         409,
-        'Rule R1: An overlapping appointment already exists for this staff member'
+        'An overlapping appointment already exists for this staff member'
       );
     }
     throw err;
@@ -518,7 +518,7 @@ const rescheduleAppointment = async (req, res) => {
 
   const businessTimezone = business.timezone || 'Asia/Kolkata';
   if (isDateTimeInPast(newDate, startTime, businessTimezone, 1)) {
-    throw new ApiError(400, 'Rule R2: Rescheduled date and time cannot be in the past');
+    throw new ApiError(400, 'Rescheduled date and time cannot be in the past');
   }
 
   // Rule R2: Check operating hours for day of week
@@ -526,7 +526,7 @@ const rescheduleAppointment = async (req, res) => {
   const operatingDay = (business.operatingHours || []).find((h) => h.day === dayOfWeek);
 
   if (!operatingDay || operatingDay.isClosed) {
-    throw new ApiError(400, `Rule R2: Business is closed on ${dayOfWeek}`);
+    throw new ApiError(400, `Business is closed on ${dayOfWeek}`);
   }
 
   const endMinutes = startMinutes + service.duration;
@@ -536,7 +536,7 @@ const rescheduleAppointment = async (req, res) => {
   if (startMinutes < openMinutes || endMinutes > closeMinutes) {
     throw new ApiError(
       400,
-      `Rule R2: Rescheduled appointment must fit inside operating hours (${operatingDay.open} - ${operatingDay.close}) for ${dayOfWeek}`
+      `Rescheduled appointment must fit inside operating hours (${operatingDay.open} - ${operatingDay.close}) for ${dayOfWeek}`
     );
   }
 
@@ -555,7 +555,7 @@ const rescheduleAppointment = async (req, res) => {
   if (conflict) {
     throw new ApiError(
       409,
-      'Rule R1: Target slot is already taken by another booking for this staff member'
+      'Target slot is already taken by another booking for this staff member'
     );
   }
 
@@ -569,7 +569,7 @@ const rescheduleAppointment = async (req, res) => {
     if (err.code === 11000) {
       throw new ApiError(
         409,
-        'Rule R1: Target slot is already taken by another booking for this staff member'
+        'Target slot is already taken by another booking for this staff member'
       );
     }
     throw err;

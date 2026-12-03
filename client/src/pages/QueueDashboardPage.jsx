@@ -179,16 +179,6 @@ const QueueDashboardPage = () => {
           })}
         </div>
 
-        {/* R5 Info banner */}
-        <div className="rounded-[16px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] px-5 py-3.5 text-[13px] text-[#13294B] leading-relaxed">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#4A5B78] mr-2">
-            Rule R5
-          </span>
-          <strong className="font-semibold">Allowed transitions:</strong>{' '}
-          waiting → called / cancelled · called → in-service / no-show · in-service → completed. All
-          other transitions are rejected (400).
-        </div>
-
         {/* Filter tabs */}
         <div className="flex gap-2.5 flex-wrap">
           {FILTER_TABS.map(({ label, value }) => (

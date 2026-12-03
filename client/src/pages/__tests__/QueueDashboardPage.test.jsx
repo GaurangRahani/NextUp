@@ -134,9 +134,10 @@ describe('QueueDashboardPage (M9)', () => {
     expect(screen.getByText('Eve')).toBeInTheDocument();
   });
 
-  it('shows R5 info banner', async () => {
+  it('does not expose internal rule labels in the UI', async () => {
     renderPage();
-    expect(await screen.findByText(/Rule R5/)).toBeInTheDocument();
+    await screen.findByText('Alice');
+    expect(screen.queryByText(/Rule R5/i)).not.toBeInTheDocument();
   });
 
   it('shows Call action button for waiting token', async () => {

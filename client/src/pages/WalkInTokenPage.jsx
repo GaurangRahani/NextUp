@@ -384,7 +384,7 @@ const WalkInTokenPage = () => {
                     <div>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <Chip variant="slate" className="border-[#FFFFFF]/80 text-[#FFFFFF]">
-                          ✓ Token Confirmed
+                          Token Confirmed
                         </Chip>
                         <span className="font-mono text-xs text-[#F5EFE6]/85 truncate">
                           {business.name}
@@ -466,7 +466,7 @@ const WalkInTokenPage = () => {
                     <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#B9D3E0]/45 p-4">
                       <div className="flex items-center justify-between mb-3">
                         <span className="font-mono text-xs font-medium text-[#13294B] uppercase tracking-[0.06em]">
-                          Live Queue Tracker · Rule R8
+                          Live Queue Tracker
                         </span>
                         {positionLoading && (
                           <span className="font-mono text-xs text-[#4A5B78]">Updating…</span>
@@ -479,7 +479,7 @@ const WalkInTokenPage = () => {
                               {queuePosition.status === 'in-service'
                                 ? 'NOW'
                                 : queuePosition.position === 0
-                                ? '✓'
+                                ? 'NEXT'
                                 : `#${queuePosition.position}`}
                             </p>
                             <p className="text-xs text-[#4A5B78] mt-1 font-medium">Your Position</p>

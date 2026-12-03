@@ -177,12 +177,12 @@ const updateTokenStatus = async (req, res, next) => {
       token.customerId && token.customerId.toString() === user._id.toString();
     if (!isOwnToken) {
       return next(
-        new ApiError(403, 'R6: Customers can only update their own queue token')
+        new ApiError(403, 'Customers can only update their own queue token')
       );
     }
     if (status !== 'cancelled') {
       return next(
-        new ApiError(403, 'R6: Customers may only cancel their own token')
+        new ApiError(403, 'Customers may only cancel their own token')
       );
     }
   }
@@ -194,7 +194,7 @@ const updateTokenStatus = async (req, res, next) => {
       token.businessId.toString() !== user.businessId.toString()
     ) {
       return next(
-        new ApiError(403, 'R6: Access denied — token belongs to a different business')
+        new ApiError(403, 'Access denied — token belongs to a different business')
       );
     }
   }
@@ -207,7 +207,7 @@ const updateTokenStatus = async (req, res, next) => {
     return next(
       new ApiError(
         400,
-        `R5: Invalid transition. Status '${currentStatus}' can only move to: [${allowed.join(', ') || 'none'}]`
+        `Invalid transition. Status '${currentStatus}' can only move to: [${allowed.join(', ') || 'none'}]`
       )
     );
   }
@@ -239,7 +239,7 @@ const updateTokenStatus = async (req, res, next) => {
     res,
     200,
     populated,
-    `R5: Token status updated to '${status}' successfully`
+    `Token status updated to '${status}' successfully`
   );
 };
 
@@ -262,7 +262,7 @@ const getQueueDashboard = async (req, res, next) => {
     user.businessId.toString() !== businessId.toString()
   ) {
     return next(
-      new ApiError(403, 'R6: Access denied — you can only view your own business queue')
+      new ApiError(403, 'Access denied — you can only view your own business queue')
     );
   }
 
@@ -387,7 +387,7 @@ const getQueuePosition = async (req, res, next) => {
       activeStaffCount: safeStaffCount,
       avgServiceDurationMinutes: Math.round(avgDuration),
     },
-    'Queue position and wait time calculated (Rule R8 / Decision D6)'
+    'Queue position and wait time calculated'
   );
 };
 

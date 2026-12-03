@@ -181,7 +181,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'completed' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).not.toMatch(/\bR5:/);
       expect(res.body.message).toMatch(/invalid transition/i);
     });
 
@@ -195,7 +195,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'in-service' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R5: waiting → no-show is rejected (400)', async () => {
@@ -208,7 +208,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'no-show' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R5: completed → cancelled is rejected (400)', async () => {
@@ -221,7 +221,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'cancelled' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R5: cancelled → waiting (backward) is rejected (400)', async () => {
@@ -234,7 +234,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'waiting' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R5: no-show → in-service is rejected (400)', async () => {
@@ -247,7 +247,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'in-service' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R5: called → waiting (backward) is rejected (400)', async () => {
@@ -260,7 +260,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'waiting' });
 
       expect(res.status).toBe(400);
-      expect(res.body.message).toMatch(/R5/);
+      expect(res.body.message).toMatch(/invalid transition/i);
     });
 
     it('R6: customer can cancel their own token (200)', async () => {
@@ -288,7 +288,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'cancelled' });
 
       expect(res.status).toBe(403);
-      expect(res.body.message).toMatch(/R6/);
+      expect(res.body.message).toMatch(/own queue token/i);
     });
 
     it('R6: customer cannot call or start a token — only cancel allowed (403)', async () => {
@@ -303,7 +303,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .send({ status: 'called' });
 
       expect(res.status).toBe(403);
-      expect(res.body.message).toMatch(/R6/);
+      expect(res.body.message).toMatch(/only cancel their own token/i);
     });
 
     it('R6: returns 401 when no auth token is provided', async () => {
@@ -469,7 +469,7 @@ describe('Module 9: Queue Dashboard & Status Management (Rule R5)', () => {
         .set('Authorization', `Bearer ${staffJwt}`);
 
       expect(res.status).toBe(403);
-      expect(res.body.message).toMatch(/R6/);
+      expect(res.body.message).toMatch(/own business queue/i);
     });
 
     it('R6: returns 403 when customer tries to access queue dashboard', async () => {

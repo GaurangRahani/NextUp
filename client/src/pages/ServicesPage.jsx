@@ -173,7 +173,7 @@ const ServicesPage = () => {
     try {
       const res = await deleteService(serviceToDelete._id);
       if (res.data?.isDeactivated) {
-        toast.info(res.message || 'Service has appointments and was deactivated (Rule R3)');
+        toast.info(res.message || 'Service has appointments and was deactivated');
       } else {
         toast.success(res.message || 'Service deleted successfully');
       }
@@ -375,7 +375,7 @@ const ServicesPage = () => {
             Are you sure you want to remove <strong>{serviceToDelete?.name}</strong>?
           </p>
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
-            <strong>Rule R3 Notice:</strong> If this service has future appointments scheduled, it will be automatically <strong>deactivated</strong> instead of deleted to protect historical appointment data.
+            <strong>Note:</strong> If this service has future appointments scheduled, it will be automatically <strong>deactivated</strong> instead of deleted to protect historical appointment data.
           </div>
           <div className="flex justify-end gap-3 pt-3">
             <Button

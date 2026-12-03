@@ -261,7 +261,7 @@ describe('Module 3: Service Management', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.isDeactivated).toBe(true);
       expect(res.body.data.isActive).toBe(false);
-      expect(res.body.message).toMatch(/deactivated instead of deleted \(Rule R3\)/i);
+      expect(res.body.message).toMatch(/deactivated instead of deleted/i);
 
       // Verify it was NOT hard-deleted
       expect(deleteSpy).not.toHaveBeenCalled();

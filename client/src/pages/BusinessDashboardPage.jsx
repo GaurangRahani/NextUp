@@ -11,7 +11,7 @@ const formatCurrency = (amount) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 
 // ── Summary Card ──────────────────────────────────────────────────────────
-const SummaryCard = ({ icon, label, value, subLabel, color = 'blue' }) => {
+const SummaryCard = ({ label, value, subLabel, color = 'blue' }) => {
   const colorMap = {
     blue: 'bg-blue-50 border-blue-200 text-blue-700',
     green: 'bg-emerald-50 border-emerald-200 text-emerald-700',
@@ -24,7 +24,6 @@ const SummaryCard = ({ icon, label, value, subLabel, color = 'blue' }) => {
   return (
     <div className={`rounded-xl border p-5 flex flex-col gap-2 ${cls}`}>
       <div className="flex items-center justify-between">
-        <span className="text-2xl">{icon}</span>
         <span className="text-3xl font-black">{value}</span>
       </div>
       <div>
@@ -116,7 +115,6 @@ const BusinessDashboardPage = () => {
     return (
       <PageWrapper title="Business Dashboard">
         <div className="text-center py-24 text-red-500">
-          <p className="text-4xl mb-4">⚠️</p>
           <p className="font-semibold">{error}</p>
         </div>
       </PageWrapper>
@@ -164,38 +162,32 @@ const BusinessDashboardPage = () => {
           <h2 className="text-base font-bold text-gray-700 uppercase tracking-wider mb-4">At a Glance</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <SummaryCard
-              icon="📅"
               label="Total Appointments"
               value={summary?.totalAppointments ?? 0}
               color="blue"
             />
             <SummaryCard
-              icon="✅"
               label="Completed Appts"
               value={summary?.completedAppointments ?? 0}
               color="green"
             />
             <SummaryCard
-              icon="⏳"
               label="Scheduled"
               value={summary?.scheduledAppointments ?? 0}
               color="amber"
             />
             <SummaryCard
-              icon="🎫"
               label="Queue Tokens"
               value={summary?.totalQueueTokens ?? 0}
               color="indigo"
             />
             <SummaryCard
-              icon="🔄"
               label="Active in Queue"
               value={summary?.activeQueueCount ?? 0}
               subLabel={`${summary?.waitingInQueue ?? 0} waiting`}
               color="purple"
             />
             <SummaryCard
-              icon="💰"
               label="Est. Revenue"
               value={formatCurrency(summary?.estimatedRevenue ?? 0)}
               subLabel="from completed"
@@ -208,39 +200,38 @@ const BusinessDashboardPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Appointments Breakdown */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-            <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
-              <span>📅</span> Appointments Breakdown
+            <h3 className="font-bold text-gray-900 text-base mb-4">
+              Appointments Breakdown
             </h3>
             <StatRow label="Total" value={appointments?.total ?? 0} highlight />
-            <StatRow label="✅ Completed" value={appointments?.completed ?? 0} />
-            <StatRow label="📌 Scheduled (upcoming)" value={appointments?.scheduled ?? 0} />
-            <StatRow label="❌ Cancelled" value={appointments?.cancelled ?? 0} />
-            <StatRow label="🚫 No-show" value={appointments?.noShow ?? 0} />
+            <StatRow label="Completed" value={appointments?.completed ?? 0} />
+            <StatRow label="Scheduled (upcoming)" value={appointments?.scheduled ?? 0} />
+            <StatRow label="Cancelled" value={appointments?.cancelled ?? 0} />
+            <StatRow label="No-show" value={appointments?.noShow ?? 0} />
           </div>
 
           {/* Queue Breakdown */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-            <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
-              <span>🎫</span> Walk-in Queue Breakdown
+            <h3 className="font-bold text-gray-900 text-base mb-4">
+              Walk-in Queue Breakdown
             </h3>
             <StatRow label="Total tokens issued" value={queue?.total ?? 0} highlight />
-            <StatRow label="⏳ Waiting" value={queue?.waiting ?? 0} />
-            <StatRow label="📢 Called" value={queue?.called ?? 0} />
-            <StatRow label="🔄 In-service" value={queue?.inService ?? 0} />
-            <StatRow label="✅ Completed" value={queue?.completed ?? 0} />
-            <StatRow label="❌ Cancelled" value={queue?.cancelled ?? 0} />
-            <StatRow label="🚫 No-show" value={queue?.noShow ?? 0} />
+            <StatRow label="Waiting" value={queue?.waiting ?? 0} />
+            <StatRow label="Called" value={queue?.called ?? 0} />
+            <StatRow label="In-service" value={queue?.inService ?? 0} />
+            <StatRow label="Completed" value={queue?.completed ?? 0} />
+            <StatRow label="Cancelled" value={queue?.cancelled ?? 0} />
+            <StatRow label="No-show" value={queue?.noShow ?? 0} />
           </div>
         </div>
 
         {/* ── Top Services ── */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
-            <span>⭐</span> Top Services Today (by appointment count)
+          <h3 className="font-bold text-gray-900 text-base mb-4">
+            Top Services Today (by appointment count)
           </h3>
           {!topServices || topServices.length === 0 ? (
             <div className="text-center py-10 text-gray-400">
-              <p className="text-3xl mb-2">📊</p>
               <p className="text-sm">No appointment data for this date.</p>
             </div>
           ) : (
@@ -271,8 +262,8 @@ const BusinessDashboardPage = () => {
 
         {/* ── Today's Schedule (M11) ── */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
-            <span>🗓️</span> {isToday ? "Today's Schedule" : `Schedule for ${date}`}
+          <h3 className="font-bold text-gray-900 text-base mb-4">
+            {isToday ? "Today's Schedule" : `Schedule for ${date}`}
           </h3>
           {schedule.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-6">
@@ -302,7 +293,7 @@ const BusinessDashboardPage = () => {
         {/* ── Empty State Note ── */}
         {summary?.totalAppointments === 0 && summary?.totalQueueTokens === 0 && (
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 text-blue-800 text-sm text-center">
-            <p className="font-semibold mb-1">📭 No activity recorded for {isToday ? 'today' : date}</p>
+            <p className="font-semibold mb-1">No activity recorded for {isToday ? 'today' : date}</p>
             <p className="text-blue-600">Summary cards will populate as appointments are booked and tokens are issued.</p>
           </div>
         )}
