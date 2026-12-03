@@ -75,7 +75,9 @@ const Dashboard = () => {
     try {
       setLoading(true);
       const [apptRes, bizRes] = await Promise.allSettled([
-        getAppointments({}),
+        isUnlinkedAdmin
+          ? Promise.resolve({ success: true, data: [] })
+          : getAppointments({}),
         isUnlinkedAdmin
           ? Promise.resolve({ success: false, data: null })
           : user?.businessId

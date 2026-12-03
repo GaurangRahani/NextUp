@@ -412,6 +412,29 @@ describe('Module 5: Appointment Booking (Rule R2)', () => {
         expect.objectContaining({ customerId })
       );
     });
+
+    it('returns empty list for an admin who has not created a business yet', async () => {
+      const unlinkedAdminId = '60d0fe4f5311236168a109ff';
+      const unlinkedAdminToken = generateToken({ id: unlinkedAdminId, role: 'admin' });
+      jest.spyOn(User, 'findById').mockResolvedValue({
+        _id: unlinkedAdminId,
+        name: 'New Admin',
+        email: 'newadmin@example.com',
+        role: 'admin',
+        businessId: null,
+      });
+      jest.spyOn(Business, 'findOne').mockResolvedValue(null);
+      const findSpy = jest.spyOn(Appointment, 'find');
+
+      const res = await request(app)
+        .get('/api/v1/appointments')
+        .set('Authorization', `Bearer ${unlinkedAdminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toEqual([]);
+      expect(findSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('GET /api/v1/appointments/:id', () => {

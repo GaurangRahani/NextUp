@@ -321,9 +321,10 @@ const getAppointments = async (req, res) => {
     filter.staffId = req.user._id;
   } else if (req.user.role === 'admin') {
     const targetBusinessId = await resolveBusinessId(req, businessId);
-    if (targetBusinessId) {
-      filter.businessId = targetBusinessId;
+    if (!targetBusinessId) {
+      return sendResponse(res, 200, [], 'Appointments fetched successfully');
     }
+    filter.businessId = targetBusinessId;
   }
 
   // Timeframe filter: upcoming vs past
