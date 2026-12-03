@@ -107,7 +107,7 @@ describe('QueueDashboardPage (M9)', () => {
 
   it('renders page title', async () => {
     renderPage();
-    expect(await screen.findByText('Queue Dashboard')).toBeInTheDocument();
+    expect(await screen.findByText('Queue dashboard')).toBeInTheDocument();
   });
 
   it('shows business name after loading', async () => {
@@ -142,28 +142,28 @@ describe('QueueDashboardPage (M9)', () => {
   it('shows Call action button for waiting token', async () => {
     renderPage();
     await screen.findByText('Alice');
-    const callBtns = screen.getAllByText(/📢 Call/);
+    const callBtns = screen.getAllByRole('button', { name: 'Call' });
     expect(callBtns.length).toBeGreaterThan(0);
   });
 
   it('shows Start Service button for called token', async () => {
     renderPage();
     await screen.findByText('Bob');
-    expect(screen.getByText(/▶ Start Service/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Service' })).toBeInTheDocument();
   });
 
   it('shows Complete button for in-service token', async () => {
     renderPage();
     await screen.findByText('Carol');
-    expect(screen.getByRole('button', { name: '✅ Complete' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeInTheDocument();
   });
 
   it('shows no action buttons for completed token', async () => {
     renderPage();
     await screen.findByText('Dave');
     // The completed row Dave (#4) should not have any action buttons
-    // We rely on status badge text "completed" being present
-    expect(screen.getByText('completed')).toBeInTheDocument();
+    // We rely on status chip text "COMPLETED" being present
+    expect(screen.getByText('COMPLETED')).toBeInTheDocument();
   });
 
   it('calls updateTokenStatus when Call button is clicked', async () => {
@@ -176,7 +176,7 @@ describe('QueueDashboardPage (M9)', () => {
     renderPage();
     await screen.findByText('Alice');
 
-    const callBtns = screen.getAllByRole('button', { name: '📢 Call' });
+    const callBtns = screen.getAllByRole('button', { name: 'Call' });
     fireEvent.click(callBtns[0]);
 
     await waitFor(() => {
@@ -188,7 +188,7 @@ describe('QueueDashboardPage (M9)', () => {
     renderPage();
     await screen.findByText('Alice');
 
-    const waitingTab = screen.getByRole('button', { name: /🕐 Waiting/ });
+    const waitingTab = screen.getByRole('button', { name: 'Waiting' });
     fireEvent.click(waitingTab);
 
     // Alice and Eve are waiting; Bob (called) should not be in the filtered view
@@ -201,7 +201,7 @@ describe('QueueDashboardPage (M9)', () => {
     renderPage();
     await screen.findByText('Alice');
 
-    const activeTab = screen.getByRole('button', { name: /🟡 Active/ });
+    const activeTab = screen.getByRole('button', { name: 'Active' });
     fireEvent.click(activeTab);
 
     expect(screen.getByText('Alice')).toBeInTheDocument();

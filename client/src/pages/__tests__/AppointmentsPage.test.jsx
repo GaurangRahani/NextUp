@@ -86,7 +86,7 @@ describe('AppointmentsPage', () => {
 
     await screen.findByText('Haircut & Styling');
 
-    const pastTab = screen.getByRole('button', { name: /Past & History/i });
+    const pastTab = screen.getByRole('button', { name: 'Past' });
     fireEvent.click(pastTab);
 
     expect(appointmentApi.getAppointments).toHaveBeenCalledWith(
@@ -102,7 +102,7 @@ describe('AppointmentsPage', () => {
 
     renderWithAuth();
 
-    const cancelButtons = await screen.findAllByRole('button', { name: 'Cancel' });
+    const cancelButtons = await screen.findAllByRole('button', { name: 'Cancel appointment' });
     fireEvent.click(cancelButtons[0]);
 
     expect(screen.getByRole('heading', { name: 'Cancel Appointment' })).toBeInTheDocument();

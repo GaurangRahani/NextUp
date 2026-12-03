@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PageWrapper from '../components/layout/PageWrapper';
-import Badge from '../components/ui/Badge';
+import StatusChip from '../components/ui/StatusChip';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
@@ -18,24 +18,34 @@ const ALLOWED_TRANSITIONS = {
   'no-show': [],
 };
 
-// Label + colour for each action button
+// Label + Button variant for each action button
 const ACTION_CONFIG = {
-  called: { label: '📢 Call', color: 'bg-blue-500 hover:bg-blue-600 text-white' },
-  'in-service': { label: '▶ Start Service', color: 'bg-indigo-500 hover:bg-indigo-600 text-white' },
-  completed: { label: '✅ Complete', color: 'bg-green-500 hover:bg-green-600 text-white' },
-  'no-show': { label: '👻 No-Show', color: 'bg-gray-400 hover:bg-gray-500 text-white' },
-  cancelled: { label: '✖ Cancel', color: 'bg-red-400 hover:bg-red-500 text-white' },
+  called: { label: 'Call', variant: 'primary' },
+  'in-service': { label: 'Start Service', variant: 'default' },
+  completed: { label: 'Complete', variant: 'primary' },
+  'no-show': { label: 'No-Show', variant: 'light' },
+  cancelled: { label: 'Cancel', variant: 'default' },
 };
 
-// Badge colour per status
-const STATUS_BADGE = {
-  waiting: 'neutral',
-  called: 'warning',
-  'in-service': 'info',
-  completed: 'success',
-  cancelled: 'error',
-  'no-show': 'neutral',
-};
+const SUMMARY_CARDS = [
+  { label: 'Waiting', key: 'waiting', cardClass: 'bg-[#EFE6D8] text-[#13294B]' },
+  { label: 'Called', key: 'called', cardClass: 'bg-[#E06D2B] text-[#13294B]' },
+  { label: 'In service', key: 'in-service', cardClass: 'bg-[#3B7A9E] text-white' },
+  { label: 'Completed', key: 'completed', cardClass: 'bg-[#13294B] text-[#F5EFE6]' },
+  { label: 'Cancelled', key: 'cancelled', cardClass: 'bg-[#F7D5BF] text-[#13294B]' },
+  { label: 'No-show', key: 'no-show', cardClass: 'bg-[#EFE6D8] text-[#13294B]' },
+];
+
+const FILTER_TABS = [
+  { label: 'All', value: 'all' },
+  { label: 'Active', value: 'active' },
+  { label: 'Waiting', value: 'waiting' },
+  { label: 'Called', value: 'called' },
+  { label: 'In service', value: 'in-service' },
+  { label: 'Completed', value: 'completed' },
+  { label: 'Cancelled', value: 'cancelled' },
+  { label: 'No-show', value: 'no-show' },
+];
 
 const QueueDashboardPage = () => {
   const { user } = useAuth();
@@ -124,81 +134,72 @@ const QueueDashboardPage = () => {
 
   const summary = dashboard?.summary || {};
 
+  const canAct = user?.role === 'admin' || user?.role === 'staff';
+
   return (
-    <PageWrapper title="Queue Dashboard">
-      <div className="space-y-6">
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-sm text-gray-500">
-              {business?.name || 'Loading…'} · Live queue management
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="date"
-              value={selectedDate}
-              max={todayStr}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-            <Button variant="secondary" onClick={loadDashboard} disabled={loading}>
-              {loading ? '⏳ Refreshing…' : '🔄 Refresh'}
-            </Button>
-          </div>
+    <PageWrapper
+      title="Queue dashboard"
+      subtitle={`${business?.name || 'Loading…'} · Live queue management`}
+      action={
+        <div className="flex items-center gap-3 flex-wrap">
+          <input
+            type="date"
+            aria-label="Queue date"
+            value={selectedDate}
+            max={todayStr}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="rounded-full border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-4 py-2 font-mono text-xs sm:text-sm text-[#13294B] focus:outline-none"
+          />
+          <Button variant="default" size="sm" onClick={loadDashboard} disabled={loading}>
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </Button>
         </div>
-
+      }
+    >
+      <div className="space-y-5">
         {/* Summary cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-          {[
-            { label: 'Waiting', key: 'waiting', emoji: '🕐', color: 'bg-gray-50 border-gray-200 text-gray-700' },
-            { label: 'Called', key: 'called', emoji: '📢', color: 'bg-yellow-50 border-yellow-200 text-yellow-800' },
-            { label: 'In Service', key: 'in-service', emoji: '▶', color: 'bg-blue-50 border-blue-200 text-blue-800' },
-            { label: 'Completed', key: 'completed', emoji: '✅', color: 'bg-green-50 border-green-200 text-green-800' },
-            { label: 'Cancelled', key: 'cancelled', emoji: '✖', color: 'bg-red-50 border-red-200 text-red-700' },
-            { label: 'No-Show', key: 'no-show', emoji: '👻', color: 'bg-gray-50 border-gray-300 text-gray-500' },
-          ].map(({ label, key, emoji, color }) => (
-            <div
-              key={key}
-              className={`border rounded-xl p-4 text-center ${color} cursor-pointer transition-all hover:shadow-sm`}
-              onClick={() => setStatusFilter(statusFilter === key ? 'all' : key)}
-            >
-              <div className="text-xl">{emoji}</div>
-              <div className="text-2xl font-black mt-1">{summary[key] ?? 0}</div>
-              <div className="text-xs font-semibold mt-0.5">{label}</div>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          {SUMMARY_CARDS.map(({ label, key, cardClass }) => {
+            const isActiveFilter = statusFilter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(isActiveFilter ? 'all' : key)}
+                className={`rounded-[20px] border-[1.5px] border-[#13294B] px-4 py-5 text-center cursor-pointer transition-transform hover:-translate-y-0.5 ${cardClass} ${
+                  isActiveFilter ? 'shadow-[0_4px_0_#13294B]' : ''
+                }`}
+              >
+                <div className="font-mono text-[28px] font-bold leading-none">
+                  {summary[key] ?? 0}
+                </div>
+                <div className="text-[13px] font-semibold mt-2">{label}</div>
+              </button>
+            );
+          })}
         </div>
 
         {/* R5 Info banner */}
-        <div className="bg-indigo-50 border border-indigo-100 rounded-xl px-5 py-3 text-xs text-indigo-800 leading-relaxed">
-          <strong>Rule R5 — Allowed transitions:</strong>&nbsp;
-          waiting → called / cancelled &nbsp;·&nbsp;
-          called → in-service / no-show &nbsp;·&nbsp;
-          in-service → completed &nbsp;·&nbsp;
-          All other transitions are rejected (400).
+        <div className="rounded-[16px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] px-5 py-3.5 text-[13px] text-[#13294B] leading-relaxed">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#4A5B78] mr-2">
+            Rule R5
+          </span>
+          <strong className="font-semibold">Allowed transitions:</strong>{' '}
+          waiting → called / cancelled · called → in-service / no-show · in-service → completed. All
+          other transitions are rejected (400).
         </div>
 
         {/* Filter tabs */}
-        <div className="flex gap-2 flex-wrap">
-          {[
-            { label: 'All', value: 'all' },
-            { label: '🟡 Active', value: 'active' },
-            { label: '🕐 Waiting', value: 'waiting' },
-            { label: '📢 Called', value: 'called' },
-            { label: '▶ In Service', value: 'in-service' },
-            { label: '✅ Completed', value: 'completed' },
-            { label: '✖ Cancelled', value: 'cancelled' },
-            { label: '👻 No-Show', value: 'no-show' },
-          ].map(({ label, value }) => (
+        <div className="flex gap-2.5 flex-wrap">
+          {FILTER_TABS.map(({ label, value }) => (
             <button
               key={value}
+              type="button"
               onClick={() => setStatusFilter(value)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border-[1.5px] border-[#13294B] transition-all cursor-pointer ${
                 statusFilter === value
-                  ? 'bg-primary-600 text-white shadow'
-                  : 'bg-white border border-gray-200 text-gray-600 hover:border-primary-400'
+                  ? 'bg-[#E06D2B] text-[#13294B] shadow-[0_2px_0_#13294B]'
+                  : 'bg-[#EFE6D8] text-[#13294B] hover:bg-[#F5EFE6]'
               }`}
             >
               {label}
@@ -209,103 +210,119 @@ const QueueDashboardPage = () => {
         {/* Token table */}
         {loading ? (
           <div className="flex justify-center py-16">
-            <Spinner />
+            <Spinner size="lg" />
           </div>
         ) : filteredTokens.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <p className="text-4xl mb-3">🏷️</p>
-            <p className="text-sm font-medium">No tokens found for this filter.</p>
+          <div className="text-center py-16 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-8">
+            <p className="text-sm font-semibold text-[#13294B]">No tokens found for this filter.</p>
+            <p className="text-xs text-[#4A5B78] mt-1">
+              Walk-in tokens for this date and status filter will appear here.
+            </p>
           </div>
         ) : (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-200">
+          <div className="overflow-x-auto rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8]">
+            <table className="min-w-full divide-y-[1.5px] divide-[#13294B] text-sm">
+              <thead className="bg-[#EFE6D8]">
                 <tr>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">#</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Guest</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Service</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
-                  {(user?.role === 'admin' || user?.role === 'staff') && (
-                    <th className="text-left px-4 py-3 font-semibold text-gray-600">Served By</th>
+                  <th className="px-4 py-3.5 text-left font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                    #
+                  </th>
+                  <th className="px-4 py-3.5 text-left font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                    Guest
+                  </th>
+                  <th className="px-4 py-3.5 text-left font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                    Service
+                  </th>
+                  <th className="px-4 py-3.5 text-left font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                    Status
+                  </th>
+                  {canAct && (
+                    <th className="px-4 py-3.5 text-left font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                      Served By
+                    </th>
                   )}
-                  <th className="text-right px-4 py-3 font-semibold text-gray-600">Actions</th>
+                  <th className="px-4 py-3.5 text-right font-mono text-[11px] font-medium text-[#4A5B78] uppercase tracking-[0.12em]">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y-[1.5px] divide-[#13294B] bg-[#F5EFE6]">
                 {filteredTokens.map((token) => {
                   const nextStatuses = ALLOWED_TRANSITIONS[token.status] || [];
                   const isUpdating = updatingId === token._id;
-                  const canAct = user?.role === 'admin' || user?.role === 'staff';
 
                   return (
                     <tr
                       key={token._id}
-                      className={`transition-colors ${
+                      className={`transition-colors hover:bg-[#EFE6D8] ${
                         token.status === 'in-service'
-                          ? 'bg-blue-50/40'
+                          ? 'bg-[#B9D3E0]/25'
                           : token.status === 'called'
-                          ? 'bg-yellow-50/40'
+                          ? 'bg-[#F7D5BF]/25'
                           : ''
                       }`}
                     >
                       {/* Token number */}
-                      <td className="px-4 py-3">
-                        <span className="w-9 h-9 rounded-lg bg-gray-100 text-gray-700 font-black text-sm flex items-center justify-center">
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center justify-center rounded-[10px] bg-[#3B7A9E] px-2.5 py-1 font-mono text-xs font-bold text-white">
                           #{token.tokenNumber}
                         </span>
                       </td>
 
                       {/* Guest info */}
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-gray-900">{token.guestName}</p>
+                      <td className="px-4 py-3.5">
+                        <p className="font-bold text-[#13294B]">{token.guestName}</p>
                         {token.guestPhone && (
-                          <p className="text-xs text-gray-400">{token.guestPhone}</p>
+                          <p className="font-mono text-xs text-[#4A5B78] mt-0.5">
+                            {token.guestPhone}
+                          </p>
                         )}
                       </td>
 
                       {/* Service */}
-                      <td className="px-4 py-3 text-gray-600">
-                        <p>{token.serviceId?.name || '—'}</p>
+                      <td className="px-4 py-3.5 text-[#13294B]">
+                        <p className="font-medium">{token.serviceId?.name || '—'}</p>
                         {token.serviceId?.duration && (
-                          <p className="text-xs text-gray-400">{token.serviceId.duration} min</p>
+                          <p className="font-mono text-xs text-[#4A5B78] mt-0.5">
+                            {token.serviceId.duration} min
+                          </p>
                         )}
                       </td>
 
                       {/* Status badge */}
-                      <td className="px-4 py-3">
-                        <Badge color={STATUS_BADGE[token.status] || 'neutral'}>
-                          {token.status}
-                        </Badge>
+                      <td className="px-4 py-3.5">
+                        <StatusChip status={token.status} />
                       </td>
 
                       {/* Served by (admin/staff only) */}
                       {canAct && (
-                        <td className="px-4 py-3 text-gray-500 text-xs">
+                        <td className="px-4 py-3.5 font-mono text-xs text-[#4A5B78]">
                           {token.servedBy?.name || '—'}
                         </td>
                       )}
 
                       {/* Action buttons */}
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3.5 text-right">
                         {canAct && nextStatuses.length > 0 ? (
-                          <div className="flex gap-1.5 justify-end flex-wrap">
+                          <div className="flex gap-2 justify-end flex-wrap">
                             {nextStatuses.map((ns) => {
                               const cfg = ACTION_CONFIG[ns];
                               if (!cfg) return null;
                               return (
-                                <button
+                                <Button
                                   key={ns}
+                                  variant={cfg.variant}
+                                  size="sm"
                                   disabled={isUpdating}
                                   onClick={() => handleStatusUpdate(token, ns)}
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${cfg.color} disabled:opacity-50 disabled:cursor-not-allowed`}
                                 >
                                   {isUpdating ? '…' : cfg.label}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-300 italic">—</span>
+                          <span className="font-mono text-xs text-[#4A5B78]">—</span>
                         )}
                       </td>
                     </tr>

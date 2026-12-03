@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Button from '../components/ui/Button';
-import Badge from '../components/ui/Badge';
+import StatusChip from '../components/ui/StatusChip';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
@@ -15,11 +15,23 @@ import {
 } from '../api/appointmentApi';
 import { getAvailability } from '../api/availabilityApi';
 
-const statusBadgeColorMap = {
-  scheduled: 'blue',
-  completed: 'green',
-  cancelled: 'red',
-  'no-show': 'gray',
+const STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'scheduled', label: 'Confirmed' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'no-show', label: 'No-show' },
+];
+
+const formatDateBadge = (dateValue) => {
+  if (!dateValue) return { month: '—', day: '—' };
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return { month: '—', day: '—' };
+  const month = parsed
+    .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+    .toUpperCase();
+  const day = String(parsed.getUTCDate()).padStart(2, '0');
+  return { month, day };
 };
 
 const AppointmentsPage = () => {
@@ -29,6 +41,7 @@ const AppointmentsPage = () => {
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' or 'past'
   const [statusFilter, setStatusFilter] = useState('all');
   const [appointments, setAppointments] = useState([]);
+  const [expandedIds, setExpandedIds] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Cancel Modal State
@@ -59,6 +72,8 @@ const AppointmentsPage = () => {
       const res = await getAppointments(params);
       if (res.success && res.data) {
         setAppointments(res.data);
+        const firstScheduled = res.data.find((a) => a.status === 'scheduled');
+        setExpandedIds(firstScheduled ? [firstScheduled._id] : []);
       }
     } catch (err) {
       toast.error('Failed to load appointments');
@@ -114,7 +129,7 @@ const AppointmentsPage = () => {
       const recipientEmail = res.data?.customerId?.email || user?.email;
       toast.success(
         recipientEmail
-          ? `Appointment cancelled! 📧 Cancellation notice sent to ${recipientEmail}`
+          ? `Appointment cancelled. Cancellation notice sent to ${recipientEmail}`
           : res.message || 'Appointment cancelled successfully'
       );
       setApptToCancel(null);
@@ -144,7 +159,7 @@ const AppointmentsPage = () => {
       const recipientEmail = res.data?.customerId?.email || user?.email;
       toast.success(
         recipientEmail
-          ? `Appointment rescheduled! 📧 Notice sent to ${recipientEmail}`
+          ? `Appointment rescheduled. Notice sent to ${recipientEmail}`
           : res.message || 'Appointment rescheduled successfully'
       );
       setApptToReschedule(null);
@@ -175,39 +190,39 @@ const AppointmentsPage = () => {
     }
   };
 
-  return (
-    <PageWrapper title={user?.role === 'customer' ? 'My Appointments' : 'Appointment Management'}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-gray-500">
-            {user?.role === 'customer'
-              ? 'View your upcoming appointments, reschedule to another time, or cancel if needed.'
-              : 'Manage customer appointments, track attendance, and record completions.'}
-          </p>
-        </div>
-        {user?.role === 'customer' && (
-          <Link to="/book">
-            <Button>+ Book New Appointment</Button>
-          </Link>
-        )}
-      </div>
+  const toggleExpand = (id) => {
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
-      {/* Tabs & Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
-        <div className="flex gap-2">
+  return (
+    <PageWrapper
+      title="Appointments"
+      action={
+        user?.role === 'customer' ? (
+          <Link to="/book">
+            <Button size="sm">+ Book new</Button>
+          </Link>
+        ) : null
+      }
+    >
+      {/* Tabs & Status Filter Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
               setActiveTab('upcoming');
               setStatusFilter('all');
             }}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+            className={`px-5 py-2 text-sm font-semibold rounded-full border-[1.5px] border-[#13294B] transition-all cursor-pointer ${
               activeTab === 'upcoming'
-                ? 'bg-primary-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                ? 'bg-[#E06D2B] text-[#13294B] shadow-[0_2px_0_#13294B]'
+                : 'bg-[#EFE6D8] text-[#13294B] hover:bg-[#F5EFE6]'
             }`}
           >
-            Upcoming Appointments
+            Upcoming
           </button>
           <button
             type="button"
@@ -215,32 +230,34 @@ const AppointmentsPage = () => {
               setActiveTab('past');
               setStatusFilter('all');
             }}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+            className={`px-5 py-2 text-sm font-semibold rounded-full border-[1.5px] border-[#13294B] transition-all cursor-pointer ${
               activeTab === 'past'
-                ? 'bg-primary-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                ? 'bg-[#E06D2B] text-[#13294B] shadow-[0_2px_0_#13294B]'
+                : 'bg-[#EFE6D8] text-[#13294B] hover:bg-[#F5EFE6]'
             }`}
           >
-            Past & History
+            Past
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="statusFilter" className="text-xs font-medium text-gray-500">
-            Status:
-          </label>
-          <select
-            id="statusFilter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-1.5 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
-          >
-            <option value="all">All Statuses</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="no-show">No-Show</option>
-          </select>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#4A5B78] mr-1">
+            Status
+          </span>
+          {STATUS_FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setStatusFilter(opt.value)}
+              className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full border-[1.5px] border-[#13294B] transition-all cursor-pointer ${
+                statusFilter === opt.value
+                  ? 'bg-[#E06D2B] text-[#13294B] shadow-[0_2px_0_#13294B]'
+                  : 'bg-[#EFE6D8] text-[#13294B] hover:bg-[#F5EFE6]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -250,9 +267,9 @@ const AppointmentsPage = () => {
           <Spinner size="lg" />
         </div>
       ) : appointments.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-xl border border-gray-200 p-8 space-y-3">
-          <p className="text-gray-500 font-medium">No appointments found</p>
-          <p className="text-xs text-gray-400">
+        <div className="text-center py-16 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-8 space-y-3">
+          <p className="text-[#13294B] font-semibold text-base">No appointments found</p>
+          <p className="text-sm text-[#4A5B78]">
             {activeTab === 'upcoming'
               ? 'You have no scheduled upcoming appointments.'
               : 'No past appointment history found.'}
@@ -260,99 +277,84 @@ const AppointmentsPage = () => {
           {activeTab === 'upcoming' && user?.role === 'customer' && (
             <div className="pt-2">
               <Link to="/book">
-                <Button size="sm">Book an Appointment Now</Button>
+                <Button size="sm">Book an Appointment</Button>
               </Link>
             </div>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
           {appointments.map((appt) => {
             const isScheduled = appt.status === 'scheduled';
-            const formattedDate = new Date(appt.date).toLocaleDateString('en-IN', {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            });
+            const isExpanded = isScheduled && expandedIds.includes(appt._id);
+            const { month, day } = formatDateBadge(appt.date);
 
             return (
               <div
                 key={appt._id}
-                className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-gray-300 transition-all"
+                className="rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 transition-all"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-bold text-gray-900 text-base">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
+                    <div className="w-[68px] shrink-0 rounded-[14px] bg-[#3B7A9E] text-white text-center py-2.5 px-2">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/90">
+                        {month}
+                      </p>
+                      <p className="font-mono text-[22px] font-bold leading-tight mt-0.5">
+                        {day}
+                      </p>
+                    </div>
+
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-[#13294B] text-[18px] leading-snug">
                         {appt.serviceId?.name || 'Service'}
                       </h3>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        Specialist: <strong>{appt.staffId?.name || 'Staff Member'}</strong>
+                      <p className="font-mono text-[13px] text-[#4A5B78] mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                        <span>{appt.startTime} – {appt.endTime}</span>
+                        <span>·</span>
+                        <span>
+                          with <span className="font-medium">{appt.staffId?.name || 'Staff Member'}</span>
+                        </span>
+                        <span>·</span>
+                        <span>₹{appt.serviceId?.price || 0}</span>
                       </p>
                       {user?.role !== 'customer' && (
-                        <p className="text-xs text-primary-700 font-medium mt-0.5">
+                        <p className="text-[13px] text-[#4A5B78] mt-0.5">
                           Customer: {appt.customerId?.name || 'Customer'}
                         </p>
                       )}
                     </div>
-                    <Badge color={statusBadgeColorMap[appt.status] || 'gray'} className="capitalize">
-                      {appt.status}
-                    </Badge>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between text-xs text-gray-600 gap-2">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <span>📅</span>
-                      <span>{formattedDate}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 font-bold text-gray-800">
-                      <span>⏱</span>
-                      <span>
-                        {appt.startTime} – {appt.endTime}
-                      </span>
-                    </div>
-                    <div className="font-extrabold text-primary-600">
-                      ₹{appt.serviceId?.price || 0}
-                    </div>
+                  <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
+                    <StatusChip status={appt.status} />
+                    {isScheduled && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(appt._id)}
+                        aria-label={isExpanded ? 'Collapse actions' : 'Expand actions'}
+                        className={`w-8 h-8 rounded-full border-[1.5px] border-[#13294B] inline-flex items-center justify-center text-sm font-bold transition-colors cursor-pointer ${
+                          isExpanded
+                            ? 'bg-[#E06D2B] text-[#13294B]'
+                            : 'bg-[#F5EFE6] text-[#13294B] hover:bg-[#B9D3E0]'
+                        }`}
+                      >
+                        {isExpanded ? '×' : '+'}
+                      </button>
+                    )}
                   </div>
-
-                  {appt.cancellationReason && (
-                    <div className="mt-3 p-2 bg-red-50 border border-red-100 rounded text-xs text-red-700">
-                      <strong>Cancellation Reason:</strong> {appt.cancellationReason}
-                    </div>
-                  )}
                 </div>
 
-                {/* Actions Bar */}
-                {isScheduled && (
-                  <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">
-                    {/* Admin / Staff status shortcuts */}
-                    {user?.role !== 'customer' && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-green-600 hover:text-green-700 hover:bg-green-50 text-xs"
-                          loading={updatingId === appt._id}
-                          onClick={() => handleStatusChange(appt._id, 'completed')}
-                        >
-                          ✓ Mark Complete
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-gray-600 hover:text-gray-700 hover:bg-gray-100 text-xs"
-                          loading={updatingId === appt._id}
-                          onClick={() => handleStatusChange(appt._id, 'no-show')}
-                        >
-                          No-Show
-                        </Button>
-                      </>
-                    )}
+                {appt.cancellationReason && (
+                  <div className="mt-3 px-3.5 py-2.5 rounded-[14px] border border-[#13294B] bg-[#F7D5BF] text-xs text-[#13294B]">
+                    <strong>Cancellation Reason:</strong> {appt.cancellationReason}
+                  </div>
+                )}
 
+                {isScheduled && isExpanded && (
+                  <div className="mt-4 pt-4 border-t-[1.5px] border-dashed border-[#13294B]/40 flex flex-wrap items-center gap-3">
                     <Button
-                      variant="secondary"
+                      variant="default"
                       size="sm"
                       onClick={() => {
                         setApptToReschedule(appt);
@@ -362,13 +364,34 @@ const AppointmentsPage = () => {
                     >
                       Reschedule
                     </Button>
+
+                    {user?.role !== 'customer' && (
+                      <>
+                        <Button
+                          variant="light"
+                          size="sm"
+                          loading={updatingId === appt._id}
+                          onClick={() => handleStatusChange(appt._id, 'completed')}
+                        >
+                          Mark complete
+                        </Button>
+                        <Button
+                          variant="light"
+                          size="sm"
+                          loading={updatingId === appt._id}
+                          onClick={() => handleStatusChange(appt._id, 'no-show')}
+                        >
+                          No-show
+                        </Button>
+                      </>
+                    )}
+
                     <Button
-                      variant="ghost"
+                      variant="primary"
                       size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
                       onClick={() => setApptToCancel(appt)}
                     >
-                      Cancel
+                      Cancel appointment
                     </Button>
                   </div>
                 )}
@@ -385,10 +408,10 @@ const AppointmentsPage = () => {
         title="Cancel Appointment"
       >
         <div className="space-y-4">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-[#4A5B78]">
             Are you sure you want to cancel your appointment for{' '}
-            <strong>{apptToCancel?.serviceId?.name}</strong> on{' '}
-            <strong>
+            <strong className="text-[#13294B]">{apptToCancel?.serviceId?.name}</strong> on{' '}
+            <strong className="text-[#13294B]">
               {apptToCancel?.date && new Date(apptToCancel.date).toLocaleDateString()} at{' '}
               {apptToCancel?.startTime}
             </strong>
@@ -396,7 +419,7 @@ const AppointmentsPage = () => {
           </p>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-[#13294B] mb-1.5">
               Reason for Cancellation (Optional)
             </label>
             <textarea
@@ -404,19 +427,21 @@ const AppointmentsPage = () => {
               placeholder="e.g. Schedule conflict, feeling unwell..."
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3.5 py-2.5 border-[1.5px] border-[#13294B] rounded-[14px] bg-[#F5EFE6] text-sm text-[#13294B] placeholder:text-[#4A5B78] focus:outline-none"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-2">
             <Button
-              variant="secondary"
+              variant="light"
+              size="sm"
               onClick={() => setApptToCancel(null)}
             >
               Keep Appointment
             </Button>
             <Button
               variant="danger"
+              size="sm"
               loading={cancelling}
               onClick={handleCancelSubmit}
             >
@@ -433,13 +458,13 @@ const AppointmentsPage = () => {
         title="Reschedule Appointment"
       >
         <div className="space-y-4">
-          <p className="text-xs text-gray-500">
-            Rescheduling for <strong>{apptToReschedule?.serviceId?.name}</strong> with{' '}
-            <strong>{apptToReschedule?.staffId?.name}</strong>.
+          <p className="text-xs text-[#4A5B78]">
+            Rescheduling for <strong className="text-[#13294B]">{apptToReschedule?.serviceId?.name}</strong> with{' '}
+            <strong className="text-[#13294B]">{apptToReschedule?.staffId?.name}</strong>.
           </p>
 
           <div>
-            <label htmlFor="rescheduleDate" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="rescheduleDate" className="block text-sm font-semibold text-[#13294B] mb-1.5">
               Select New Date *
             </label>
             <input
@@ -451,25 +476,25 @@ const AppointmentsPage = () => {
                 setNewDate(e.target.value);
                 setNewTime('');
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3.5 py-2.5 border-[1.5px] border-[#13294B] rounded-[14px] bg-[#F5EFE6] text-sm font-mono text-[#13294B] focus:outline-none"
             />
           </div>
 
           {newDate && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-semibold text-gray-700">
+                <label className="block text-xs font-semibold text-[#13294B]">
                   Select New Time Slot *
                 </label>
                 {loadingSlots && (
-                  <span className="text-xs text-primary-600 flex items-center gap-1">
+                  <span className="text-xs text-[#3B7A9E] flex items-center gap-1">
                     <Spinner size="sm" /> Checking available slots...
                   </span>
                 )}
               </div>
 
               {availableSlots.length === 0 ? (
-                <p className="text-xs text-gray-400 italic">
+                <p className="text-xs text-[#4A5B78] italic">
                   No slots available for this date. Please select another date.
                 </p>
               ) : (
@@ -482,12 +507,12 @@ const AppointmentsPage = () => {
                         type="button"
                         disabled={!slot.isAvailable}
                         onClick={() => slot.isAvailable && setNewTime(slot.startTime)}
-                        className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all text-center ${
+                        className={`py-2 px-2 font-mono text-xs font-semibold rounded-[12px] border-[1.5px] transition-all text-center ${
                           isSelected
-                            ? 'bg-primary-600 text-white border-primary-600 shadow'
+                            ? 'bg-[#E06D2B] text-[#13294B] border-[#13294B] shadow-[0_2px_0_#13294B]'
                             : slot.isAvailable
-                            ? 'bg-white text-gray-800 border-gray-200 hover:border-primary-400 cursor-pointer'
-                            : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed line-through opacity-60'
+                            ? 'bg-[#F5EFE6] text-[#13294B] border-[#13294B] hover:bg-[#B9D3E0] cursor-pointer'
+                            : 'bg-[#EFE6D8] text-[#4A5B78] border-[#13294B]/30 cursor-not-allowed line-through opacity-60'
                         }`}
                       >
                         {slot.startTime}
@@ -500,19 +525,22 @@ const AppointmentsPage = () => {
           )}
 
           {newTime && (
-            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800">
-              New appointment time: <strong>{newDate} at {newTime}</strong>
+            <div className="p-3 bg-[#B9D3E0]/50 border-[1.5px] border-[#13294B] rounded-[14px] text-xs text-[#13294B]">
+              New appointment time: <strong className="font-mono">{newDate} at {newTime}</strong>
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-3 pt-4 border-t-[1.5px] border-dashed border-[#13294B]/35">
             <Button
-              variant="secondary"
+              variant="light"
+              size="sm"
               onClick={() => setApptToReschedule(null)}
             >
               Cancel
             </Button>
             <Button
+              variant="primary"
+              size="sm"
               disabled={!newDate || !newTime}
               loading={rescheduling}
               onClick={handleRescheduleSubmit}
