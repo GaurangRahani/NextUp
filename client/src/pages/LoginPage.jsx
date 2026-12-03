@@ -127,7 +127,7 @@ const LoginPage = () => {
           {/* Left Navy Container: Centered Big Copy + Bottom Queue Crowd */}
           <section className="hidden lg:flex flex-col justify-between h-full max-h-[calc(100vh-6rem)] rounded-[28px] border-[1.5px] border-[#13294B] bg-[#13294B] text-[#F5EFE6] overflow-hidden shadow-[6px_6px_0_#3B7A9E]">
             <div className="flex-1 flex flex-col items-center justify-center text-center px-8 pt-8 pb-4">
-              <Chip variant="slate">WELCOME BACK</Chip>
+              <Chip variant="orange">WELCOME BACK</Chip>
 
               <h1 className="mt-5 text-[48px] xl:text-[56px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#F5EFE6]">
                 <span className="block">Your turn,</span>

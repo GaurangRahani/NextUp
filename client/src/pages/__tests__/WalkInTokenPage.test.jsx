@@ -167,7 +167,7 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
     });
   });
 
-  it('allows switching business when multiple registered businesses exist', async () => {
+  it('requires choosing a business first when multiple registered businesses exist', async () => {
     const secondBusiness = {
       _id: 'biz2',
       name: 'City Dental Clinic',
@@ -206,6 +206,8 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
 
     const businessSelect = await screen.findByLabelText(/Select Business/i);
     expect(businessSelect).toBeInTheDocument();
+    expect(businessSelect).toHaveValue('');
+    expect(screen.queryByText(/Generate Walk-in Token/i)).not.toBeInTheDocument();
 
     fireEvent.change(businessSelect, { target: { value: 'biz2' } });
 
@@ -215,6 +217,7 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'City Dental Clinic' })).toBeInTheDocument();
+    expect(screen.getByText(/Generate Walk-in Token/i)).toBeInTheDocument();
     expect(screen.getByText('Asha')).toBeInTheDocument();
   });
 });

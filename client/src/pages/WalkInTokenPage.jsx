@@ -90,14 +90,16 @@ const WalkInTokenPage = () => {
           const pubRes = await getPublicBusinesses();
           if (pubRes?.success && Array.isArray(pubRes.data) && pubRes.data.length > 0) {
             list = pubRes.data;
-            biz = list[0];
+            if (list.length === 1) {
+              biz = list[0];
+            }
           }
         } catch {
           // fallback
         }
       }
 
-      if (!biz && user) {
+      if (list.length === 0 && !biz && user) {
         try {
           const bizRes = await getCurrentBusiness();
           if (bizRes.success && bizRes.data) {
@@ -109,7 +111,7 @@ const WalkInTokenPage = () => {
         }
       }
 
-      if (!biz) {
+      if (list.length === 0 && !biz) {
         const defaultBizRes = await getDefaultBusiness();
         if (defaultBizRes.success && defaultBizRes.data) {
           biz = defaultBizRes.data;
@@ -117,9 +119,16 @@ const WalkInTokenPage = () => {
         }
       }
 
-      if (biz) {
+      if (list.length > 0) {
         setBusinesses(list);
-        await loadBusinessContext(biz);
+        if (biz) {
+          await loadBusinessContext(biz);
+        } else {
+          setBusiness(null);
+          setServices([]);
+          setSelectedServiceId('');
+          setTodayTokens([]);
+        }
       }
     } catch (err) {
       toast.error('Failed to load business details for walk-in kiosk.');
@@ -252,61 +261,99 @@ const WalkInTokenPage = () => {
 
   return (
     <PageWrapper title="Walk-in Queue Kiosk">
-      <div className="max-w-5xl mx-auto space-y-8">
-        {/* Kiosk Header */}
-        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl p-6 md:p-8 text-white shadow-lg">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm mb-3">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Self-Service Kiosk • Rule R4 Atomic Counter
-              </div>
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-                {business ? business.name : 'NextUp Walk-in Desk'}
-              </h1>
-              <p className="text-blue-100 text-sm mt-1">
-                Select your service, get your sequential token, and relax while we prepare for you.
-              </p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 text-center min-w-[140px]">
-              <span className="text-xs text-blue-200 block uppercase font-medium">Date</span>
-              <span className="text-lg font-bold">
-                {new Intl.DateTimeFormat('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                }).format(new Date())}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Multi-Business Selector (when multiple businesses exist) */}
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Multi-Business Selector FIRST (when multiple businesses exist & before token issued) */}
         {!issuedToken && businesses.length > 1 && (
-          <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <label
-              htmlFor="kioskBusinessSelect"
-              className="text-sm font-semibold text-[#13294B]"
-            >
-              Select Business
-            </label>
-            <select
-              id="kioskBusinessSelect"
-              value={business?._id || ''}
-              onChange={(e) => {
-                const chosen = businesses.find((b) => b._id === e.target.value);
-                if (chosen) loadBusinessContext(chosen);
-              }}
-              className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-2 text-sm font-medium text-[#13294B]"
-            >
-              {businesses.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+          <div className="rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <label
+                  htmlFor="kioskBusinessSelect"
+                  className="text-base font-semibold text-[#13294B] block"
+                >
+                  Select Business
+                </label>
+                {!business && (
+                  <p className="text-xs text-[#4A5B78] mt-0.5">
+                    Choose a business first to view its services and take a walk-in token.
+                  </p>
+                )}
+              </div>
+              <select
+                id="kioskBusinessSelect"
+                value={business?._id || ''}
+                onChange={(e) => {
+                  const chosen = businesses.find((b) => b._id === e.target.value);
+                  if (chosen) {
+                    loadBusinessContext(chosen);
+                  } else {
+                    setBusiness(null);
+                    setServices([]);
+                    setSelectedServiceId('');
+                    setTodayTokens([]);
+                  }
+                }}
+                className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-2 text-sm font-medium text-[#13294B]"
+              >
+                <option value="">-- Choose a business --</option>
+                {businesses.map((b) => (
+                  <option key={b._id} value={b._id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {!business && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                {businesses.map((b) => (
+                  <button
+                    key={b._id}
+                    type="button"
+                    onClick={() => loadBusinessContext(b)}
+                    className="nu-option bg-[#F5EFE6] text-left px-4 py-3.5 cursor-pointer"
+                  >
+                    <p className="font-semibold text-[#13294B] text-[15px]">{b.name}</p>
+                    <p className="text-xs text-[#4A5B78] mt-0.5">
+                      {b.address?.city || 'Select to view services & queue →'}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
+
+        {/* Only show Kiosk Banner + Token Form + Queue once a business is selected */}
+        {business && (
+          <>
+            {/* Kiosk Header */}
+            <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl p-6 md:p-8 text-white shadow-lg">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm mb-3">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Self-Service Kiosk • Rule R4 Atomic Counter
+                  </div>
+                  <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+                    {business.name}
+                  </h1>
+                  <p className="text-blue-100 text-sm mt-1">
+                    Select your service, get your sequential token, and relax while we prepare for you.
+                  </p>
+                </div>
+                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 text-center min-w-[140px]">
+                  <span className="text-xs text-blue-200 block uppercase font-medium">Date</span>
+                  <span className="text-lg font-bold">
+                    {new Intl.DateTimeFormat('en-US', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    }).format(new Date())}
+                  </span>
+                </div>
+              </div>
+            </div>
 
         {/* Main Content: If token generated -> Show Digital Token Pass */}
         {issuedToken ? (
@@ -616,6 +663,8 @@ const WalkInTokenPage = () => {
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </PageWrapper>
