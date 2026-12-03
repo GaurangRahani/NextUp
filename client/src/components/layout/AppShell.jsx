@@ -47,7 +47,10 @@ const AppShell = ({ children }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [nowServing, setNowServing] = useState(null);
 
+  const isLanding = location.pathname === '/';
+
   const loadNowServing = useCallback(async () => {
+    if (isLanding) return;
     try {
       let businessId = user?.businessId;
       if (!businessId) {
@@ -72,7 +75,7 @@ const AppShell = ({ children }) => {
     } catch {
       // Keep previous value silently if backend is unreachable
     }
-  }, [user?.businessId]);
+  }, [isLanding, user?.businessId]);
 
   useEffect(() => {
     loadNowServing();
@@ -121,6 +124,14 @@ const AppShell = ({ children }) => {
   }));
 
   const isNavActive = (item) => item.match.includes(location.pathname);
+
+  if (isLanding) {
+    return (
+      <div className="min-h-screen bg-[#F5EFE6] text-[#13294B]">
+        {children}
+      </div>
+    );
+  }
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col">
