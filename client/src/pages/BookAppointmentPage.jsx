@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Button from '../components/ui/Button';
-import Badge from '../components/ui/Badge';
+import Chip from '../components/ui/Chip';
+import Stepper from '../components/ui/Stepper';
+import DayStrip from '../components/ui/DayStrip';
+import Ticket from '../components/ui/Ticket';
 import Spinner from '../components/ui/Spinner';
 import useToast from '../hooks/useToast';
 import useAuth from '../hooks/useAuth';
@@ -41,7 +44,7 @@ const BookAppointmentPage = () => {
 
   // Selection state
   const [selectedService, setSelectedService] = useState(null);
-  const [selectedStaff, setSelectedStaff] = useState('any'); // 'any' or staff object
+  const [selectedStaff, setSelectedStaff] = useState('any');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [notes, setNotes] = useState('');
@@ -54,11 +57,39 @@ const BookAppointmentPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [bookedAppointment, setBookedAppointment] = useState(null);
 
-  // Min date string (today in local YYYY-MM-DD)
-  const todayStr = useMemo(() => {
-    const now = new Date();
-    return now.toISOString().split('T')[0];
-  }, []);
+  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Build next 5 upcoming days for quick-tap DayStrip
+  const upcomingDays = useMemo(() => {
+    const days = [];
+    const base = new Date();
+    const tz = business?.timezone || 'Asia/Kolkata';
+
+    for (let offset = 1; offset <= 10 && days.length < 5; offset += 1) {
+      const d = new Date(base.getTime() + offset * 86400000);
+      const dateStr = d.toISOString().split('T')[0];
+      const fullDay = new Intl.DateTimeFormat('en-US', {
+        weekday: 'long',
+        timeZone: 'UTC',
+      }).format(d);
+      const hours = business?.operatingHours?.find((h) => h.day === fullDay);
+      if (hours?.isClosed) continue;
+
+      const weekday = new Intl.DateTimeFormat('en-US', {
+        weekday: 'short',
+        timeZone: tz,
+      })
+        .format(d)
+        .toUpperCase();
+      const dayNumber = new Intl.DateTimeFormat('en-US', {
+        day: '2-digit',
+        timeZone: tz,
+      }).format(d);
+
+      days.push({ dateStr, weekday, dayNumber });
+    }
+    return days;
+  }, [business]);
 
   // Fetch initial businesses & services
   const loadInitialData = useCallback(async () => {
@@ -91,7 +122,7 @@ const BookAppointmentPage = () => {
           setServices(svcRes.data);
         }
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to load business details. Please ensure business profile is setup.');
     } finally {
       setLoading(false);
@@ -135,8 +166,8 @@ const BookAppointmentPage = () => {
           setStaffList(staffRes.data);
         }
       }
-    } catch (err) {
-      // Continue even if staff fetch fails
+    } catch {
+      toast.error('Failed to load staff list for this service.');
     }
     setStep(2);
   };
@@ -154,7 +185,7 @@ const BookAppointmentPage = () => {
     return { dayName, ...hours };
   }, [selectedDate, business]);
 
-  // Generate available time slots based on operating hours and service duration
+  // Fallback local slot generator
   const availableSlots = useMemo(() => {
     if (!dayOperatingHours || dayOperatingHours.isClosed || !selectedService) {
       return [];
@@ -163,17 +194,14 @@ const BookAppointmentPage = () => {
     const openMin = timeToMinutes(dayOperatingHours.open);
     const closeMin = timeToMinutes(dayOperatingHours.close);
     const duration = selectedService.duration;
-
     const slots = [];
-    const stepMin = 30; // 30-minute interval grid
+    const stepMin = 30;
 
-    // Current time in minutes if selected date is today
     const now = new Date();
     const isToday = selectedDate === todayStr;
     const currentMin = now.getHours() * 60 + now.getMinutes();
 
     for (let m = openMin; m + duration <= closeMin; m += stepMin) {
-      // If today, filter out past slots (with 15 min buffer)
       if (isToday && m <= currentMin + 15) {
         continue;
       }
@@ -186,14 +214,12 @@ const BookAppointmentPage = () => {
     return slots;
   }, [dayOperatingHours, selectedService, selectedDate, todayStr]);
 
-  // Calculated end time for the selected start time
   const calculatedEndTime = useMemo(() => {
     if (!selectedTime || !selectedService) return '';
     const startMin = timeToMinutes(selectedTime);
     return minutesToTime(startMin + selectedService.duration);
   }, [selectedTime, selectedService]);
 
-  // Fetch real-time availability from API (Rule R1)
   const fetchAvailability = useCallback(async () => {
     if (!selectedDate || !business?._id || !selectedService?._id) return;
     try {
@@ -214,7 +240,7 @@ const BookAppointmentPage = () => {
       if (res.success && res.data) {
         setApiSlots(res.data.slots || []);
       }
-    } catch (err) {
+    } catch {
       // Fallback
     } finally {
       setLoadingSlots(false);
@@ -227,7 +253,6 @@ const BookAppointmentPage = () => {
     }
   }, [step, selectedDate, fetchAvailability]);
 
-  // Handle final booking submission
   const handleBook = async () => {
     if (!business || !selectedService || !selectedDate || !selectedTime) {
       toast.error('Please complete all required fields');
@@ -247,11 +272,11 @@ const BookAppointmentPage = () => {
 
       const res = await bookAppointment(payload);
       setBookedAppointment(res.data);
-      setStep(5); // Success state
+      setStep(5);
       const recipientEmail = res.data?.customerId?.email || user?.email;
       toast.success(
         recipientEmail
-          ? `Appointment booked! 📧 Confirmation email sent to ${recipientEmail}`
+          ? `Appointment booked! Confirmation email sent to ${recipientEmail}`
           : res.message || 'Appointment booked successfully!'
       );
     } catch (err) {
@@ -279,138 +304,143 @@ const BookAppointmentPage = () => {
     );
   }
 
-  // Step 5: Success Screen
+  // Step 5: Success Ticket (2-column horizontal pass like Take a Token)
   if (step === 5 && bookedAppointment) {
+    const recipientEmail = bookedAppointment.customerId?.email || user?.email;
     return (
       <PageWrapper title="Booking Confirmation">
-        <div className="max-w-xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center space-y-6">
-          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-3xl">
-            ✓
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Appointment Confirmed!</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Your appointment has been successfully scheduled.
-            </p>
-            {(bookedAppointment.customerId?.email || user?.email) && (
-              <p className="text-xs text-primary-600 mt-1 font-medium">
-                📧 Confirmation email sent to{' '}
-                {bookedAppointment.customerId?.email || user?.email}
-              </p>
-            )}
-          </div>
+        <Ticket
+          variant="cream"
+          className="!p-0 shadow-[6px_6px_0_#13294B] overflow-hidden"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr]">
+            {/* Left Orange Stub */}
+            <div className="bg-[#E06D2B] text-[#13294B] p-6 sm:p-7 flex flex-col justify-between border-b-[1.5px] lg:border-b-0 lg:border-r-[2px] lg:border-dashed border-[#13294B]">
+              <div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <Chip variant="beige">CONFIRMED</Chip>
+                  {business?.name && (
+                    <span className="font-mono text-xs uppercase tracking-[0.06em] text-[#13294B] truncate">
+                      {business.name}
+                    </span>
+                  )}
+                </div>
 
-          <div className="bg-gray-50 rounded-lg p-5 text-left space-y-3 border border-gray-100 text-sm">
-            <div className="flex justify-between border-b border-gray-200 pb-2">
-              <span className="text-gray-500">Service:</span>
-              <span className="font-semibold text-gray-900">
-                {bookedAppointment.serviceId?.name}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-gray-200 pb-2">
-              <span className="text-gray-500">Staff Member:</span>
-              <span className="font-semibold text-gray-900">
-                {bookedAppointment.staffId?.name || 'Assigned Staff'}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-gray-200 pb-2">
-              <span className="text-gray-500">Date:</span>
-              <span className="font-semibold text-gray-900">
-                {new Date(bookedAppointment.date).toLocaleDateString('en-IN', {
-                  weekday: 'short',
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-gray-200 pb-2">
-              <span className="text-gray-500">Time:</span>
-              <span className="font-semibold text-gray-900">
-                {bookedAppointment.startTime} – {bookedAppointment.endTime}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Price:</span>
-              <span className="font-bold text-primary-600">
-                ₹{bookedAppointment.serviceId?.price}
-              </span>
-            </div>
-          </div>
+                <h2 className="mt-5 text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#13294B]">
+                  Appointment Confirmed!
+                </h2>
+                <p className="mt-2 text-sm text-[#13294B]/90">
+                  Your appointment has been successfully scheduled.
+                </p>
+              </div>
 
-          <div className="flex justify-center gap-4 pt-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setStep(1);
-                setSelectedService(null);
-                setSelectedStaff('any');
-                setSelectedDate('');
-                setSelectedTime('');
-                setNotes('');
-                setBookedAppointment(null);
-              }}
-            >
-              Book Another
-            </Button>
-            <Button onClick={() => navigate('/dashboard')}>
-              Go to Dashboard
-            </Button>
+              {recipientEmail && (
+                <div className="mt-6 rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] p-3.5 text-xs font-medium text-[#13294B] break-all">
+                  {`Confirmation email sent to ${recipientEmail}`}
+                </div>
+              )}
+            </div>
+
+            {/* Right Details Panel */}
+            <div className="p-6 sm:p-7 flex flex-col justify-between space-y-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                    Service
+                  </span>
+                  <p className="text-base font-semibold text-[#13294B] mt-0.5">
+                    {bookedAppointment.serviceId?.name}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                    Staff Member
+                  </span>
+                  <p className="text-base font-semibold text-[#13294B] mt-0.5">
+                    {bookedAppointment.staffId?.name || 'Assigned Staff'}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                    Price
+                  </span>
+                  <p className="font-mono text-base font-medium text-[#13294B] mt-0.5">
+                    ₹{bookedAppointment.serviceId?.price}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                    Date
+                  </span>
+                  <p className="text-sm font-semibold text-[#13294B] mt-0.5">
+                    {new Date(bookedAppointment.date).toLocaleDateString('en-IN', {
+                      weekday: 'short',
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </p>
+                </div>
+
+                <div className="col-span-2">
+                  <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                    Time
+                  </span>
+                  <p className="font-mono text-base font-medium text-[#13294B] mt-0.5">
+                    {bookedAppointment.startTime} – {bookedAppointment.endTime}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t-[2px] border-dashed border-[#13294B]">
+                <Button
+                  variant="secondary"
+                  className="flex-1 justify-center"
+                  onClick={() => {
+                    setStep(1);
+                    setSelectedService(null);
+                    setSelectedStaff('any');
+                    setSelectedDate('');
+                    setSelectedTime('');
+                    setNotes('');
+                    setBookedAppointment(null);
+                  }}
+                >
+                  Book Another
+                </Button>
+                <Button
+                  variant="primary"
+                  className="flex-1 justify-center"
+                  onClick={() => navigate('/dashboard')}
+                >
+                  Go to Dashboard
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        </Ticket>
       </PageWrapper>
     );
   }
 
   return (
     <PageWrapper title="Book an Appointment">
-      {/* Wizard Step Indicator */}
-      <div className="max-w-3xl mx-auto mb-8">
-        <div className="flex items-center justify-between relative">
-          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-gray-200 -z-0 -translate-y-1/2" />
-          {[
-            { num: 1, label: 'Service' },
-            { num: 2, label: 'Staff' },
-            { num: 3, label: 'Date & Time' },
-            { num: 4, label: 'Review' },
-          ].map((s) => {
-            const isCompleted = step > s.num;
-            const isCurrent = step === s.num;
-            return (
-              <div key={s.num} className="relative z-10 flex flex-col items-center bg-gray-50 px-3">
-                <button
-                  type="button"
-                  onClick={() => s.num < step && setStep(s.num)}
-                  disabled={s.num > step}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
-                    isCurrent
-                      ? 'bg-primary-600 text-white ring-4 ring-primary-100 shadow'
-                      : isCompleted
-                      ? 'bg-green-600 text-white cursor-pointer'
-                      : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  {isCompleted ? '✓' : s.num}
-                </button>
-                <span
-                  className={`text-xs mt-1 font-medium ${
-                    isCurrent ? 'text-primary-700' : 'text-gray-500'
-                  }`}
-                >
-                  {s.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <div className="space-y-6">
+        <Stepper
+          currentStep={step}
+          onStepClick={(target) => {
+            if (target < step) setStep(target);
+          }}
+        />
 
-      <div className="max-w-3xl mx-auto">
         {/* Step 1: Select Service */}
         {step === 1 && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {businesses.length > 1 && (
-              <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <label
                   htmlFor="bookingBusinessSelect"
                   className="text-sm font-semibold text-[#13294B]"
@@ -421,7 +451,7 @@ const BookAppointmentPage = () => {
                   id="bookingBusinessSelect"
                   value={business?._id || ''}
                   onChange={(e) => handleBusinessChange(e.target.value)}
-                  className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-2 text-sm font-medium text-[#13294B]"
+                  className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3.5 py-2 text-sm font-medium text-[#13294B]"
                 >
                   {businesses.map((b) => (
                     <option key={b._id} value={b._id}>
@@ -432,50 +462,57 @@ const BookAppointmentPage = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">1. Select a Service</h2>
-              <span className="text-xs text-gray-500">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-semibold text-[#13294B]">1. Select a Service</h2>
+              <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#4A5B78]">
                 {business?.name || 'NextUp Business'}
               </span>
             </div>
 
             {services.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-200 p-6">
-                <p className="text-sm text-gray-500">
+              <div className="rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-8 text-center">
+                <p className="text-sm font-medium text-[#4A5B78]">
                   No active services currently available for booking.
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {services.map((svc) => (
-                  <div
-                    key={svc._id}
-                    onClick={() => handleServiceSelect(svc)}
-                    className="bg-white p-5 rounded-xl border border-gray-200 hover:border-primary-500 hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group"
-                  >
-                    <div>
-                      <div className="flex justify-between items-start gap-2">
-                        <h3 className="font-semibold text-gray-900 group-hover:text-primary-600 transition-colors">
-                          {svc.name}
-                        </h3>
-                        <span className="text-sm font-bold text-primary-600">
+                {services.map((svc) => {
+                  const isSelected = selectedService?._id === svc._id;
+                  return (
+                    <button
+                      key={svc._id}
+                      type="button"
+                      onClick={() => handleServiceSelect(svc)}
+                      className={`nu-option text-left p-5 cursor-pointer flex flex-col justify-between ${
+                        isSelected
+                          ? 'bg-[#E06D2B] text-[#13294B] shadow-[4px_4px_0_#13294B]'
+                          : 'bg-[#EFE6D8] text-[#13294B]'
+                      }`}
+                    >
+                      <div className="flex justify-between items-start gap-3">
+                        <div>
+                          <h3 className="text-[17px] font-semibold text-[#13294B]">{svc.name}</h3>
+                          {svc.description && (
+                            <p className="text-xs text-[#4A5B78] mt-1 line-clamp-2">
+                              {svc.description}
+                            </p>
+                          )}
+                        </div>
+                        <span className="font-mono text-base font-medium text-[#13294B] shrink-0">
                           ₹{svc.price}
                         </span>
                       </div>
-                      {svc.description && (
-                        <p className="text-xs text-gray-500 mt-2 line-clamp-2">
-                          {svc.description}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                      <span>⏱ {svc.duration} mins</span>
-                      <span className="text-primary-600 font-medium group-hover:underline">
-                        Select →
-                      </span>
-                    </div>
-                  </div>
-                ))}
+
+                      <div className="mt-4 flex items-center justify-between">
+                        <span className="font-mono text-xs uppercase tracking-[0.06em] text-[#4A5B78]">
+                          {svc.duration} MIN
+                        </span>
+                        <span className="text-xs font-semibold text-[#13294B]">Select →</span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -483,138 +520,151 @@ const BookAppointmentPage = () => {
 
         {/* Step 2: Select Staff */}
         {step === 2 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">2. Select Staff Member</h2>
-              <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-semibold text-[#13294B]">
+                2. Select Staff Member
+              </h2>
+              <Button variant="light" size="sm" onClick={() => setStep(1)}>
                 ← Change Service
               </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Option A: Any Available Staff */}
-              <div
+              <button
+                type="button"
                 onClick={() => {
                   setSelectedStaff('any');
                   setStep(3);
                 }}
-                className={`bg-white p-5 rounded-xl border cursor-pointer transition-all ${
+                className={`nu-option text-left p-5 cursor-pointer flex items-center gap-3.5 ${
                   selectedStaff === 'any'
-                    ? 'border-primary-500 ring-2 ring-primary-100 bg-primary-50/20'
-                    : 'border-gray-200 hover:border-primary-400'
+                    ? 'bg-[#E06D2B] text-[#13294B] shadow-[4px_4px_0_#13294B]'
+                    : 'bg-[#EFE6D8] text-[#13294B]'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center font-bold text-lg">
-                    ✨
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">Any Available Staff</h3>
-                    <p className="text-xs text-gray-500">
-                      Auto-assigns the fastest available specialist
-                    </p>
-                  </div>
+                <span className="w-11 h-11 shrink-0 rounded-full border-[1.5px] border-[#13294B] bg-[#B9D3E0] text-[#13294B] flex items-center justify-center font-mono text-lg font-medium">
+                  ∞
+                </span>
+                <div>
+                  <h3 className="font-semibold text-[16px] text-[#13294B]">
+                    Any Available Staff
+                  </h3>
+                  <p className="text-xs text-[#4A5B78] mt-0.5">
+                    Auto-assigns the fastest available specialist
+                  </p>
                 </div>
-              </div>
+              </button>
 
-              {/* Option B: Specific Staff Members assigned to this service */}
-              {staffList.map((st) => (
-                <div
-                  key={st._id}
-                  onClick={() => {
-                    setSelectedStaff(st);
-                    setStep(3);
-                  }}
-                  className={`bg-white p-5 rounded-xl border cursor-pointer transition-all ${
-                    selectedStaff?._id === st._id
-                      ? 'border-primary-500 ring-2 ring-primary-100 bg-primary-50/20'
-                      : 'border-gray-200 hover:border-primary-400'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center font-bold">
-                      {st.userId?.name?.charAt(0) || 'S'}
-                    </div>
+              {/* Option B: Specific Staff Members */}
+              {staffList.map((st) => {
+                const isSelected = selectedStaff?._id === st._id;
+                return (
+                  <button
+                    key={st._id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedStaff(st);
+                      setStep(3);
+                    }}
+                    className={`nu-option text-left p-5 cursor-pointer flex items-center gap-3.5 ${
+                      isSelected
+                        ? 'bg-[#E06D2B] text-[#13294B] shadow-[4px_4px_0_#13294B]'
+                        : 'bg-[#EFE6D8] text-[#13294B]'
+                    }`}
+                  >
+                    <span className="w-11 h-11 shrink-0 rounded-full border-[1.5px] border-[#13294B] bg-[#B9D3E0] text-[#13294B] flex items-center justify-center font-semibold text-base">
+                      {st.userId?.name?.charAt(0)?.toUpperCase() || 'S'}
+                    </span>
                     <div>
-                      <h3 className="font-semibold text-gray-900">
+                      <h3 className="font-semibold text-[16px] text-[#13294B]">
                         {st.userId?.name || 'Staff Member'}
                       </h3>
-                      <p className="text-xs text-gray-500">Assigned Specialist</p>
+                      <p className="text-xs text-[#4A5B78] mt-0.5">Assigned Specialist</p>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         {/* Step 3: Date & Time Slot */}
         {step === 3 && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">3. Pick Date & Time</h2>
-              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-semibold text-[#13294B]">3. Pick Date & Time</h2>
+              <Button variant="light" size="sm" onClick={() => setStep(2)}>
                 ← Change Staff
               </Button>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-6">
-              {/* Date Picker */}
-              <div>
-                <label
-                  htmlFor="appointmentDate"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Select Appointment Date *
-                </label>
-                <input
-                  id="appointmentDate"
-                  type="date"
-                  min={todayStr}
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setSelectedTime('');
-                  }}
-                  className="w-full sm:w-64 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
+            <div className="rounded-[26px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 sm:p-6 space-y-5">
+              {/* Quick Day Strip + Date Input */}
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <label
+                    htmlFor="appointmentDate"
+                    className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-[#4A5B78]"
+                  >
+                    Select Appointment Date *
+                  </label>
+                  <input
+                    id="appointmentDate"
+                    type="date"
+                    min={todayStr}
+                    value={selectedDate}
+                    onChange={(e) => {
+                      setSelectedDate(e.target.value);
+                      setSelectedTime('');
+                    }}
+                    className="w-full sm:w-52 rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3 py-1.5 text-sm font-mono text-[#13294B]"
+                  />
+                </div>
+
+                {upcomingDays.length > 0 && (
+                  <DayStrip
+                    days={upcomingDays}
+                    selectedDate={selectedDate}
+                    onSelect={(dateStr) => {
+                      setSelectedDate(dateStr);
+                      setSelectedTime('');
+                    }}
+                  />
+                )}
               </div>
 
-              {/* Operating Hours Banner */}
+              {/* Operating Hours Info */}
               {selectedDate && dayOperatingHours && (
                 <div
-                  className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
-                    dayOperatingHours.isClosed
-                      ? 'bg-red-50 text-red-800 border border-red-200'
-                      : 'bg-blue-50 text-blue-800 border border-blue-200'
+                  className={`rounded-[14px] border-[1.5px] border-[#13294B] px-4 py-2.5 text-xs font-medium text-[#13294B] ${
+                    dayOperatingHours.isClosed ? 'bg-[#F7D5BF]' : 'bg-[#B9D3E0]/50'
                   }`}
                 >
-                  <span>ℹ️</span>
-                  <span>
-                    <strong>{dayOperatingHours.dayName}:</strong>{' '}
-                    {dayOperatingHours.isClosed
-                      ? 'Business is closed on this day. Please select another date.'
-                      : `Operating Hours ${dayOperatingHours.open} – ${dayOperatingHours.close}`}
-                  </span>
+                  <strong>{dayOperatingHours.dayName}:</strong>{' '}
+                  {dayOperatingHours.isClosed
+                    ? 'Business is closed on this day. Please select another date.'
+                    : `Operating Hours ${dayOperatingHours.open} – ${dayOperatingHours.close}`}
                 </div>
               )}
 
               {/* Time Slots Grid */}
               {selectedDate && !dayOperatingHours?.isClosed && (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="block text-sm font-medium text-gray-700">
-                      Available Slots ({selectedService?.duration} mins) *
-                    </label>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-[#4A5B78]">
+                      TIME · AVAILABLE SLOTS ({selectedService?.duration} MIN)
+                    </span>
                     {loadingSlots && (
-                      <span className="text-xs text-primary-600 flex items-center gap-1">
+                      <span className="text-xs font-medium text-[#3B7A9E] flex items-center gap-1.5">
                         <Spinner size="sm" /> Checking slot availability...
                       </span>
                     )}
                   </div>
 
                   {apiSlots.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-56 overflow-y-auto p-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
                       {apiSlots.map((slot) => {
                         const isSelected = selectedTime === slot.startTime;
                         return (
@@ -623,13 +673,17 @@ const BookAppointmentPage = () => {
                             type="button"
                             disabled={!slot.isAvailable}
                             onClick={() => slot.isAvailable && setSelectedTime(slot.startTime)}
-                            title={!slot.isAvailable ? `Unavailable (${slot.reason || 'Booked'})` : 'Available'}
-                            className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-all text-center ${
-                              isSelected
-                                ? 'bg-primary-600 text-white border-primary-600 shadow'
-                                : slot.isAvailable
-                                ? 'bg-white text-gray-800 border-gray-200 hover:border-primary-400 cursor-pointer'
-                                : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed line-through opacity-60'
+                            title={
+                              !slot.isAvailable
+                                ? `Unavailable (${slot.reason || 'Booked'})`
+                                : 'Available'
+                            }
+                            className={`rounded-[16px] border-[1.5px] border-[#13294B] py-2.5 px-3 font-mono text-[16px] font-medium transition-all text-center ${
+                              !slot.isAvailable
+                                ? 'bg-[#F5EFE6] text-[#4A5B78] opacity-45 line-through cursor-not-allowed'
+                                : isSelected
+                                ? 'bg-[#E06D2B] text-[#13294B] shadow-[3px_3px_0_#13294B] cursor-pointer'
+                                : 'bg-[#F5EFE6] text-[#13294B] hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer'
                             }`}
                           >
                             {slot.startTime}
@@ -638,41 +692,52 @@ const BookAppointmentPage = () => {
                       })}
                     </div>
                   ) : availableSlots.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-56 overflow-y-auto p-1">
-                      {availableSlots.map((slot) => (
-                        <button
-                          key={slot.start}
-                          type="button"
-                          onClick={() => setSelectedTime(slot.start)}
-                          className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-all text-center ${
-                            selectedTime === slot.start
-                              ? 'bg-primary-600 text-white border-primary-600 shadow'
-                              : 'bg-white text-gray-800 border-gray-200 hover:border-primary-400'
-                          }`}
-                        >
-                          {slot.start}
-                        </button>
-                      ))}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                      {availableSlots.map((slot) => {
+                        const isSelected = selectedTime === slot.start;
+                        return (
+                          <button
+                            key={slot.start}
+                            type="button"
+                            onClick={() => setSelectedTime(slot.start)}
+                            className={`rounded-[16px] border-[1.5px] border-[#13294B] py-2.5 px-3 font-mono text-[16px] font-medium transition-all text-center cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#E06D2B] text-[#13294B] shadow-[3px_3px_0_#13294B]'
+                                : 'bg-[#F5EFE6] text-[#13294B] hover:-translate-x-0.5 hover:-translate-y-0.5'
+                            }`}
+                          >
+                            {slot.start}
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : (
-                    <p className="text-xs text-gray-400 italic">
+                    <p className="text-xs text-[#4A5B78] italic">
                       No slots available for this day.
                     </p>
                   )}
+
+                  <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4A5B78]">
+                    STRUCK-THROUGH SLOTS ARE TAKEN
+                  </p>
                 </div>
               )}
 
               {selectedTime && (
-                <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800 flex justify-between items-center">
-                  <span>Selected Time Slot:</span>
-                  <span className="font-bold">
+                <div className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#B9D3E0]/45 px-4 py-2.5 text-xs font-medium text-[#13294B] flex justify-between items-center">
+                  <span>Selected Time Slot</span>
+                  <span className="font-mono font-semibold">
                     {selectedTime} – {calculatedEndTime}
                   </span>
                 </div>
               )}
 
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-between pt-2">
+                <Button variant="light" onClick={() => setStep(2)}>
+                  ← Back
+                </Button>
                 <Button
+                  variant="primary"
                   disabled={!selectedDate || !selectedTime}
                   onClick={() => setStep(4)}
                 >
@@ -683,81 +748,136 @@ const BookAppointmentPage = () => {
           </div>
         )}
 
-        {/* Step 4: Summary & Confirm */}
+        {/* Step 4: Horizontal Token-Style Ticket Review & Confirm */}
         {step === 4 && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">4. Review & Confirm</h2>
-              <Button variant="ghost" size="sm" onClick={() => setStep(3)}>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-semibold text-[#13294B]">
+                4. Review &amp; Confirm
+              </h2>
+              <Button variant="light" size="sm" onClick={() => setStep(3)}>
                 ← Change Time
               </Button>
             </div>
 
-            <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <span className="text-xs text-gray-400 uppercase tracking-wide font-bold">
-                    Service
-                  </span>
-                  <h4 className="font-bold text-gray-900 text-base mt-1">
-                    {selectedService?.name}
-                  </h4>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Duration: {selectedService?.duration} mins
-                  </p>
-                  <p className="text-sm font-extrabold text-primary-600 mt-2">
-                    ₹{selectedService?.price}
-                  </p>
+            <Ticket
+              variant="cream"
+              className="!p-0 shadow-[6px_6px_0_#13294B] overflow-hidden"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr]">
+                {/* Left Slate Stub */}
+                <div className="bg-[#3B7A9E] text-[#FFFFFF] p-6 sm:p-7 flex flex-col justify-between border-b-[1.5px] lg:border-b-0 lg:border-r-[2px] lg:border-dashed border-[#13294B]">
+                  <div>
+                    <Chip variant="slate" className="border-[#FFFFFF]/80 text-[#FFFFFF]">
+                      BOOKING RECEIPT
+                    </Chip>
+                    <h3 className="mt-4 text-[26px] font-semibold leading-tight text-[#FFFFFF]">
+                      Review your booking
+                    </h3>
+                    <p className="mt-1 font-mono text-xs uppercase tracking-[0.08em] text-[#F5EFE6]/85">
+                      {business?.name || 'NextUp Business'}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 rounded-[16px] border-[1.5px] border-[#FFFFFF]/35 bg-[#13294B]/30 p-4">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#F5EFE6]/80 block">
+                      Total Payable
+                    </span>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <span className="font-mono text-3xl font-medium text-[#FFFFFF]">
+                        ₹{selectedService?.price}
+                      </span>
+                      <span className="font-mono text-xs text-[#F5EFE6]/85">
+                        {selectedService?.duration} mins
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <span className="text-xs text-gray-400 uppercase tracking-wide font-bold">
-                    Schedule
-                  </span>
-                  <h4 className="font-bold text-gray-900 text-base mt-1">
-                    {new Date(selectedDate).toLocaleDateString('en-IN', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </h4>
-                  <p className="text-sm font-bold text-gray-800 mt-1">
-                    {selectedTime} – {calculatedEndTime}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-2">
-                    Specialist:{' '}
-                    <strong>
-                      {selectedStaff === 'any'
-                        ? 'Any Available Specialist'
-                        : selectedStaff.userId?.name || 'Assigned Staff'}
-                    </strong>
-                  </p>
+                {/* Right Cream Details & Confirm */}
+                <div className="p-6 sm:p-7 flex flex-col justify-between space-y-5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                      <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                        Service
+                      </span>
+                      <p className="text-sm font-semibold text-[#13294B] mt-0.5">
+                        {selectedService?.name}
+                      </p>
+                    </div>
+
+                    <div>
+                      <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                        Staff
+                      </span>
+                      <p className="text-sm font-semibold text-[#13294B] mt-0.5">
+                        {selectedStaff === 'any'
+                          ? 'Any Available'
+                          : selectedStaff.userId?.name || 'Assigned Staff'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                        Date
+                      </span>
+                      <p className="text-sm font-semibold text-[#13294B] mt-0.5">
+                        {new Date(selectedDate).toLocaleDateString('en-IN', {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </p>
+                    </div>
+
+                    <div>
+                      <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
+                        Time
+                      </span>
+                      <p className="font-mono text-sm font-medium text-[#13294B] mt-0.5">
+                        {selectedTime} – {calculatedEndTime}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="bookingNotes"
+                      className="block text-sm font-medium text-[#13294B] mb-1.5"
+                    >
+                      Special Notes or Requests (Optional)
+                    </label>
+                    <textarea
+                      id="bookingNotes"
+                      rows={2}
+                      placeholder="e.g. Any specific preference, questions, or notes..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="w-full rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] px-3.5 py-2 text-sm text-[#13294B] placeholder:text-[#4A5B78]"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t-[2px] border-dashed border-[#13294B]">
+                    <Button
+                      variant="secondary"
+                      className="w-full sm:w-auto"
+                      onClick={() => setStep(3)}
+                    >
+                      Back
+                    </Button>
+                    <Button
+                      variant="primary"
+                      className="w-full sm:w-auto"
+                      loading={submitting}
+                      onClick={handleBook}
+                    >
+                      Confirm & Book Appointment
+                    </Button>
+                  </div>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Special Notes or Requests (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Any specific preference, questions, or notes..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
-                <Button variant="secondary" onClick={() => setStep(3)}>
-                  Back
-                </Button>
-                <Button loading={submitting} onClick={handleBook}>
-                  Confirm & Book Appointment
-                </Button>
-              </div>
-            </div>
+            </Ticket>
           </div>
         )}
       </div>

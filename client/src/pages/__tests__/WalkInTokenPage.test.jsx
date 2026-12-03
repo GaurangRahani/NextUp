@@ -116,7 +116,7 @@ describe('WalkInTokenPage (Module 8 — Rule R4 Walk-in Tokens)', () => {
       });
       expect(screen.getAllByText(/#2/)[0]).toBeInTheDocument();
       expect(screen.getByText(/Token Confirmed/i)).toBeInTheDocument();
-      expect(screen.getByText(/Rule R4: Sequential Daily Token/i)).toBeInTheDocument();
+      expect(screen.getByText('2026-11-16')).toBeInTheDocument();
     });
   });
 

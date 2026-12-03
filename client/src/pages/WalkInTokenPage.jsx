@@ -397,9 +397,11 @@ const WalkInTokenPage = () => {
                       <div className="font-mono text-6xl sm:text-7xl font-medium my-2 tracking-[-0.04em] text-[#FFFFFF]">
                         #{issuedToken.tokenNumber}
                       </div>
-                      <p className="font-mono text-xs text-[#F5EFE6]/90">
-                        Rule R4: Sequential Daily Token • {issuedToken.queueDate}
-                      </p>
+                      {issuedToken.queueDate && (
+                        <p className="font-mono text-xs text-[#F5EFE6]/90">
+                          {issuedToken.queueDate}
+                        </p>
+                      )}
                     </div>
 
                     <div className="mt-6 rounded-[14px] border-[1.5px] border-[#FFFFFF]/35 bg-[#13294B]/30 p-3.5 text-xs text-[#F5EFE6] leading-relaxed">
