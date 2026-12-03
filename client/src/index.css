@@ -1,20 +1,159 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
+:root {
+  --bg: #F5EFE6;
+  --card: #EFE6D8;
+  --ink: #13294B;
+  --blue: #3B7A9E;
+  --blue-tint: #B9D3E0;
+  --orange: #E06D2B;
+  --orange-tint: #F7D5BF;
+  --muted: #4A5B78;
 }
 
+@theme {
+  --color-beige: #F5EFE6;
+  --color-cream: #EFE6D8;
+  --color-navy: #13294B;
+  --color-slate: #3B7A9E;
+  --color-slate-tint: #B9D3E0;
+  --color-terracotta: #E06D2B;
+  --color-terracotta-tint: #F7D5BF;
+  --color-muted: #4A5B78;
+
+  /* Map primary.* tokens to slate/terracotta palette for legacy utility compatibility */
+  --color-primary-50: #F5EFE6;
+  --color-primary-100: #B9D3E0;
+  --color-primary-200: #B9D3E0;
+  --color-primary-300: #3B7A9E;
+  --color-primary-400: #3B7A9E;
+  --color-primary-500: #3B7A9E;
+  --color-primary-600: #3B7A9E;
+  --color-primary-700: #13294B;
+  --color-primary-800: #13294B;
+  --color-primary-900: #13294B;
+
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
-  background-color: #f9fafb;
-  color: #111827;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+/* Visible focus ring on every interactive control */
+*:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.font-mono-num {
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hard-offset interactive surfaces (no blur) */
+.nu-btn {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.nu-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.nu-btn:active:not(:disabled) {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+.nu-btn-ghost {
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nu-btn-ghost:hover:not(:disabled) {
+  background-color: var(--blue-tint);
+  border-color: var(--ink);
+}
+
+.nu-card {
+  background-color: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 26px;
+}
+
+.nu-option {
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.nu-option:hover:not([data-disabled="true"]) {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.nu-option:active:not([data-disabled="true"]) {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+.nu-feature-tile {
+  border: 1.5px solid var(--ink);
+  border-radius: 26px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nu-feature-tile:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.nu-list-row {
+  background-color: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 22px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nu-list-row:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* Marquee ticker infinite scroll */
+@keyframes nu-marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.nu-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: nu-marquee-scroll 24s linear infinite;
+}
+
+.nu-marquee:hover .nu-marquee-track {
+  animation-play-state: paused;
 }

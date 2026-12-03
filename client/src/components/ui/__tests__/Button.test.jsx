@@ -25,8 +25,11 @@ describe('Button component', () => {
     expect(screen.getByRole('button')).toBeDisabled();
   });
 
-  it('applies danger variant class', () => {
-    render(<Button variant="danger">Delete</Button>);
-    expect(screen.getByRole('button')).toHaveClass('bg-red-600');
+  it('applies primary terracotta and danger variant classes', () => {
+    const { rerender } = render(<Button variant="primary">Book</Button>);
+    expect(screen.getByRole('button')).toHaveClass('bg-[#E06D2B]');
+
+    rerender(<Button variant="danger">Delete</Button>);
+    expect(screen.getByRole('button')).toHaveClass('bg-[#F7D5BF]');
   });
 });

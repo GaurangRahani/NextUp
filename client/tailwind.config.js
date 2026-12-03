@@ -1,6 +1,4 @@
 /** @type {import('tailwindcss').Config} */
-// NOTE: Tailwind v4 uses CSS-based config (index.css @theme block).
-// This file is kept for IDE intellisense and future reference.
 export default {
   content: [
     "./index.html",
@@ -9,18 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          50:  '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-        },
+        beige: '#F5EFE6',
+        cream: '#EFE6D8',
+        navy: '#13294B',
+        slate: '#3B7A9E',
+        'slate-tint': '#B9D3E0',
+        terracotta: '#E06D2B',
+        'terracotta-tint': '#F7D5BF',
+        muted: '#4A5B78',
+      },
+      fontFamily: {
+        sans: ['"Outfit"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"DM Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
     },
   },
