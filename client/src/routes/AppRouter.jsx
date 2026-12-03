@@ -2,8 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../context/AuthContext';
 
-import Navbar from '../components/layout/Navbar';
-import Footer from '../components/layout/Footer';
+import AppShell from '../components/layout/AppShell';
 import ProtectedRoute from './ProtectedRoute';
 
 import Home from '../pages/Home';
@@ -24,86 +23,122 @@ import Forbidden from '../pages/Forbidden';
 const AppRouter = () => (
   <BrowserRouter>
     <AuthProvider>
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <div className="flex-1">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/403" element={<Forbidden />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/book"
-              element={
-                <ProtectedRoute>
-                  <BookAppointmentPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/appointments"
-              element={
-                <ProtectedRoute>
-                  <AppointmentsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/business/profile"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <BusinessProfilePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/services"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <ServicesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/staff"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <StaffPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/walk-in" element={<WalkInTokenPage />} />
-            <Route path="/kiosk" element={<WalkInTokenPage />} />
-            <Route
-              path="/queue"
-              element={
-                <ProtectedRoute allowedRoles={['admin', 'staff']}>
-                  <QueueDashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/business-dashboard"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <BusinessDashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
-        <Footer />
-      </div>
-      <Toaster position="top-right" />
+      <AppShell>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/403" element={<Forbidden />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/book"
+            element={
+              <ProtectedRoute>
+                <BookAppointmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/appointments"
+            element={
+              <ProtectedRoute>
+                <AppointmentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/business/profile"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <BusinessProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/services"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <ServicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <StaffPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/walk-in" element={<WalkInTokenPage />} />
+          <Route path="/kiosk" element={<WalkInTokenPage />} />
+          <Route
+            path="/queue"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'staff']}>
+                <QueueDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/business-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <BusinessDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AppShell>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#EFE6D8',
+            color: '#13294B',
+            border: '1.5px solid #13294B',
+            borderRadius: '18px',
+            boxShadow: '4px 4px 0 #13294B',
+            fontFamily: '"Outfit", sans-serif',
+            fontSize: '14px',
+            fontWeight: 500,
+          },
+          success: {
+            style: {
+              background: '#3B7A9E',
+              color: '#FFFFFF',
+              border: '1.5px solid #13294B',
+              borderRadius: '18px',
+              boxShadow: '4px 4px 0 #13294B',
+            },
+            iconTheme: {
+              primary: '#FFFFFF',
+              secondary: '#3B7A9E',
+            },
+          },
+          error: {
+            style: {
+              background: '#F7D5BF',
+              color: '#13294B',
+              border: '1.5px solid #13294B',
+              borderRadius: '18px',
+              boxShadow: '4px 4px 0 #13294B',
+            },
+            iconTheme: {
+              primary: '#13294B',
+              secondary: '#F7D5BF',
+            },
+          },
+        }}
+      />
     </AuthProvider>
   </BrowserRouter>
 );
