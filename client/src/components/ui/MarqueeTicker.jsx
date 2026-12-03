@@ -1,9 +1,9 @@
 const defaultServices = [
-  'Haircut & Styling',
-  'Beard Trim & Grooming',
-  'Deep Cleansing Facial',
-  'Hair Coloring',
-  'Head & Shoulder Massage',
+  'Appointments',
+  'Walk-in Tokens',
+  'Live Queue',
+  'Staff Scheduling',
+  'Real-Time Waitlist',
 ];
 
 const MarqueeTicker = ({ items = defaultServices, className = '' }) => {

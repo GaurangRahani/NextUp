@@ -49,7 +49,7 @@ const Dashboard = () => {
   const [queueInfo, setQueueInfo] = useState({
     position: 0,
     estimatedWaitMinutes: 0,
-    totalActive: 4,
+    totalActive: 0,
     tokenNumber: null,
   });
   const [loading, setLoading] = useState(true);
@@ -119,7 +119,7 @@ const Dashboard = () => {
           setQueueInfo({
             position: 0,
             estimatedWaitMinutes: 0,
-            totalActive: Math.max(activeTokens.length, 4),
+            totalActive: activeTokens.length,
             tokenNumber: null,
           });
         }

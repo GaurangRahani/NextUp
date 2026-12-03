@@ -190,7 +190,7 @@ const BusinessProfilePage = () => {
             <Input
               label="Business Name *"
               name="name"
-              placeholder="e.g. Luxe Salon & Spa"
+              placeholder="e.g. Studio or Clinic Name"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);

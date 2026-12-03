@@ -66,9 +66,9 @@ const features = [
 const Home = () => {
   const { isAuthenticated } = useAuth();
 
-  const [businessName, setBusinessName] = useState('Apex Salon & Spa');
-  const [nowServing, setNowServing] = useState('07');
-  const [upNext, setUpNext] = useState(['08', '09', '10']);
+  const [businessName, setBusinessName] = useState('Your Business');
+  const [nowServing, setNowServing] = useState('--');
+  const [upNext, setUpNext] = useState(['--', '--', '--']);
 
   useEffect(() => {
     let active = true;
@@ -78,7 +78,7 @@ const Home = () => {
         const biz = bizRes?.data;
         if (!active || !biz?._id) return;
 
-        setBusinessName(biz.name || 'Apex Salon & Spa');
+        setBusinessName(biz.name || 'Your Business');
         const qRes = await queueApi.getTodayQueue(biz._id);
         const tokens = qRes?.data || [];
         const live = tokens.filter((t) =>
@@ -240,9 +240,9 @@ const Home = () => {
                       NEXT
                     </p>
                     <div className="flex items-center gap-2">
-                      {upNext.map((num) => (
+                      {upNext.map((num, idx) => (
                         <span
-                          key={num}
+                          key={`${num}-${idx}`}
                           className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border-[1.5px] border-[#4A5B78] font-mono text-[13px] font-medium text-[#F5EFE6]"
                         >
                           {num}

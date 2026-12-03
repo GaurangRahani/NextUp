@@ -73,4 +73,14 @@ describe('Landing Page (Home)', () => {
     expect(screen.getByRole('button', { name: 'Go to Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Take a token →' })).toBeInTheDocument();
   });
+
+  it('renders clean neutral board when no businesses exist', async () => {
+    businessApi.getDefaultBusiness.mockRejectedValue(new Error('Not found'));
+
+    renderHome(false);
+
+    expect(await screen.findByText('Your Business')).toBeInTheDocument();
+    expect(screen.queryByText('Apex Salon & Spa')).not.toBeInTheDocument();
+    expect(screen.getAllByText('--').length).toBeGreaterThanOrEqual(1);
+  });
 });
