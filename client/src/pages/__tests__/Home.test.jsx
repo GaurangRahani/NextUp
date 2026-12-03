@@ -34,18 +34,20 @@ describe('Landing Page (Home)', () => {
     });
   });
 
-  it('renders hero copy, split Sign in and Sign up buttons, and omits top nav links', async () => {
+  it('renders hero copy, split Sign in / Sign up / Take a token buttons, and no top bar links', async () => {
     renderHome(false);
 
+    expect(screen.getByText('NextUp')).toBeInTheDocument();
     expect(screen.getByText('Skip the wait.')).toBeInTheDocument();
     expect(screen.getByText('Keep your')).toBeInTheDocument();
     expect(screen.getByText('turn.')).toBeInTheDocument();
 
-    // Two individual Sign in / Sign up buttons in header + hero
-    expect(screen.getAllByRole('button', { name: /Sign in/i }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole('button', { name: /Sign up/i }).length).toBeGreaterThanOrEqual(2);
+    // Separate Sign up (no arrow), Sign in, and highlighted Take a token (with arrow)
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take a token →' })).toBeInTheDocument();
 
-    // Top bar items from reference removed
+    // Top bar nav links removed
     expect(screen.queryByText('About')).not.toBeInTheDocument();
     expect(screen.queryByText('Features')).not.toBeInTheDocument();
     expect(screen.queryByText('How it works')).not.toBeInTheDocument();
@@ -68,7 +70,7 @@ describe('Landing Page (Home)', () => {
   it('shows Go to Dashboard and Take a token buttons when already signed in', async () => {
     renderHome(true, { _id: 'u1', name: 'Deep', role: 'customer' });
 
-    expect(screen.getAllByRole('button', { name: /Go to Dashboard/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('button', { name: /Take a token/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: 'Go to Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take a token →' })).toBeInTheDocument();
   });
 });

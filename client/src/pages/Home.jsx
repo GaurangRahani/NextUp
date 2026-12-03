@@ -15,7 +15,7 @@ const padToken = (num) => {
 const features = [
   {
     title: 'Book Appointments',
-    description: 'Choose a service, staff and an available slot.',
+    description: 'Pick a service, staff & free slot.',
     circleClass: 'bg-[#3B7A9E] text-[#FFFFFF]',
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -120,66 +120,34 @@ const Home = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5EFE6] text-[#13294B]">
-      {/* Clean Top Bar: Logo left, Sign in & Sign up split buttons right */}
-      <header className="w-full border-b-[1.5px] border-[#13294B] bg-[#F5EFE6]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[76px] flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] bg-[#3B7A9E] border-[1.5px] border-[#13294B]">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="6 17 11 12 6 7" />
-                <polyline points="13 17 18 12 13 7" />
-              </svg>
-            </span>
-            <span className="text-[26px] font-semibold tracking-[-0.02em] text-[#13294B]">
-              NextUp
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            {isAuthenticated ? (
-              <>
-                <Link to="/walk-in">
-                  <Button variant="light" size="sm">
-                    Take a token
-                  </Button>
-                </Link>
-                <Link to="/dashboard">
-                  <Button variant="primary" size="sm">
-                    Go to Dashboard
-                  </Button>
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link to="/login">
-                  <Button variant="light" size="sm">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button variant="primary" size="sm">
-                    Sign up
-                  </Button>
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* Brand mark only — no top bar or divider line */}
+      <div className="max-w-[1240px] w-full mx-auto px-4 sm:px-8 pt-6 pb-2">
+        <Link to="/" className="inline-flex items-center gap-3">
+          <span className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] bg-[#3B7A9E] border-[1.5px] border-[#13294B]">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="6 17 11 12 6 7" />
+              <polyline points="13 17 18 12 13 7" />
+            </svg>
+          </span>
+          <span className="text-[26px] font-semibold tracking-[-0.02em] text-[#13294B]">
+            NextUp
+          </span>
+        </Link>
+      </div>
 
       {/* Hero Section */}
       <main className="flex-1 flex flex-col">
-        <section className="max-w-[1200px] w-full mx-auto px-4 sm:px-8 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] items-center gap-10 lg:gap-12">
+        <section className="max-w-[1240px] w-full mx-auto px-4 sm:px-8 py-8 sm:py-12 lg:py-14 grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] items-center gap-10 lg:gap-12">
           {/* Left Hero Copy */}
           <div>
             <Chip variant="slate">QUEUE &amp; APPOINTMENT MANAGEMENT</Chip>
@@ -198,18 +166,18 @@ const Home = () => {
               Book appointments or take a walk-in token, and manage your queue, all in one place. Simple, fast and hassle-free.
             </p>
 
-            {/* Two individual CTA buttons */}
+            {/* Split CTA buttons */}
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               {isAuthenticated ? (
                 <>
                   <Link to="/dashboard">
                     <Button variant="primary" size="lg">
-                      Go to Dashboard →
+                      Go to Dashboard
                     </Button>
                   </Link>
                   <Link to="/walk-in">
-                    <Button variant="default" size="lg">
-                      Take a token
+                    <Button variant="secondary" size="lg">
+                      Take a token →
                     </Button>
                   </Link>
                 </>
@@ -217,7 +185,7 @@ const Home = () => {
                 <>
                   <Link to="/register">
                     <Button variant="primary" size="lg">
-                      Sign up →
+                      Sign up
                     </Button>
                   </Link>
                   <Link to="/login">
@@ -225,11 +193,10 @@ const Home = () => {
                       Sign in
                     </Button>
                   </Link>
-                  <Link
-                    to="/walk-in"
-                    className="nu-btn-ghost px-4 py-2.5 text-[15px] font-semibold text-[#13294B]"
-                  >
-                    Take a token →
+                  <Link to="/walk-in">
+                    <Button variant="secondary" size="lg">
+                      Take a token →
+                    </Button>
                   </Link>
                 </>
               )}
@@ -238,7 +205,6 @@ const Home = () => {
 
           {/* Right Hero Illustration: Live Queue Board + Booked Card on Counter */}
           <div className="relative mx-auto w-full max-w-[470px] pt-4 pb-2">
-            {/* Soft blue-tint circle backdrop */}
             <div
               className="mx-auto relative flex flex-col items-center justify-end min-h-[320px] sm:min-h-[340px]"
               aria-label="Live queue board preview"
@@ -362,24 +328,24 @@ const Home = () => {
 
         {/* Bottom Feature Band */}
         <section className="mt-auto border-t-[1.5px] border-[#13294B] bg-[#EFE6D8] py-10 sm:py-12">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-8">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-8">
             <h2 className="text-center text-[24px] sm:text-[30px] font-semibold tracking-[-0.02em] text-[#13294B]">
               Built for businesses. Designed for people.
             </h2>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {features.map((feat) => (
-                <div key={feat.title} className="flex items-start gap-3.5">
+                <div key={feat.title} className="flex items-start gap-3">
                   <span
                     className={`inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#13294B] ${feat.circleClass}`}
                   >
                     {feat.icon}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-[16px] font-semibold text-[#13294B] leading-snug">
                       {feat.title}
                     </h3>
-                    <p className="mt-0.5 text-sm text-[#4A5B78] leading-snug">
+                    <p className="mt-0.5 text-[13.5px] text-[#4A5B78] leading-snug lg:whitespace-nowrap">
                       {feat.description}
                     </p>
                   </div>
