@@ -51,6 +51,11 @@ const AppShell = ({ children }) => {
 
   const loadNowServing = useCallback(async () => {
     if (isLanding) return;
+    // Unlinked admin should not inherit the demo salon's queue counter
+    if (user?.role === 'admin' && !user?.businessId) {
+      setNowServing(null);
+      return;
+    }
     try {
       let businessId = user?.businessId;
       if (!businessId) {
@@ -75,7 +80,7 @@ const AppShell = ({ children }) => {
     } catch {
       // Keep previous value silently if backend is unreachable
     }
-  }, [isLanding, user?.businessId]);
+  }, [isLanding, user?.businessId, user?.role]);
 
   useEffect(() => {
     loadNowServing();

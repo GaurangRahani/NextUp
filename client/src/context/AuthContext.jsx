@@ -70,6 +70,20 @@ export const AuthProvider = ({ children }) => {
     return { success: false, message: res.data?.message || 'Registration failed' };
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await axiosInstance.get('/auth/me');
+      if (res.data?.success && res.data?.data) {
+        setUser(res.data.data);
+        localStorage.setItem('nextup_user', JSON.stringify(res.data.data));
+        return res.data.data;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }, []);
+
   const value = {
     user,
     token,
@@ -78,6 +92,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

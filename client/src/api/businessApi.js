@@ -5,6 +5,11 @@ export const getCurrentBusiness = async () => {
   return res.data;
 };
 
+export const getPublicBusinesses = async () => {
+  const res = await axiosInstance.get('/business/public');
+  return res.data;
+};
+
 export const getDefaultBusiness = async () => {
   const res = await axiosInstance.get('/business/default');
   return res.data;

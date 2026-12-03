@@ -61,7 +61,11 @@ const RegisterPage = () => {
       const result = await register(formData);
       if (result.success) {
         toast.success(`Account created! Welcome, ${result.user.name}`);
-        navigate('/dashboard');
+        if (result.user?.role === 'admin') {
+          navigate('/business/profile?onboarding=1');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         toast.error(result.message || 'Registration failed');
       }
