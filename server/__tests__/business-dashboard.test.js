@@ -309,6 +309,31 @@ describe('Module 11: Business Dashboard (Aggregation, Admin-scoped)', () => {
 
       expect(res.body.data.summary.activeQueueCount).toBe(0);
     });
+
+    it('uses valid MongoDB $unwind preserveNullAndEmptyArrays option in revenue and topServices pipelines', async () => {
+      jest.spyOn(User, 'findById').mockResolvedValue(mockAdmin);
+      const aggSpy = jest.spyOn(Appointment, 'aggregate').mockResolvedValue([]);
+      jest.spyOn(QueueToken, 'aggregate').mockResolvedValue([]);
+
+      const res = await request(app)
+        .get('/api/v1/business/dashboard/summary')
+        .set('Authorization', `Bearer ${adminJwt}`);
+
+      expect(res.status).toBe(200);
+      const revenueStages = aggSpy.mock.calls[1][0];
+      const topServiceStages = aggSpy.mock.calls[2][0];
+      const revenueUnwind = revenueStages.find((s) => s.$unwind);
+      const topServicesUnwind = topServiceStages.find((s) => s.$unwind);
+
+      expect(revenueUnwind.$unwind).toEqual({
+        path: '$service',
+        preserveNullAndEmptyArrays: false,
+      });
+      expect(topServicesUnwind.$unwind).toEqual({
+        path: '$service',
+        preserveNullAndEmptyArrays: false,
+      });
+    });
   });
 });
 

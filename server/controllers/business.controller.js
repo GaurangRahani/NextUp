@@ -281,7 +281,7 @@ const getBusinessDashboard = async (req, res, next) => {
         as: 'service',
       },
     },
-    { $unwind: { path: '$service', preserveNullAndEmpty: false } },
+    { $unwind: { path: '$service', preserveNullAndEmptyArrays: false } },
     {
       $group: {
         _id: null,
@@ -315,7 +315,7 @@ const getBusinessDashboard = async (req, res, next) => {
         as: 'service',
       },
     },
-    { $unwind: { path: '$service', preserveNullAndEmpty: false } },
+    { $unwind: { path: '$service', preserveNullAndEmptyArrays: false } },
     {
       $project: {
         _id: 0,
