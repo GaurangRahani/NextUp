@@ -359,10 +359,10 @@ const Dashboard = () => {
                 className="nu-option bg-[#E06D2B] text-[#13294B] px-5 py-3.5 block"
               >
                 <p className="text-[17px] font-semibold leading-snug">
-                  {isStaffOrAdmin ? 'Queue desk' : 'Walk-in kiosk'}
+                  {isStaffOrAdmin ? 'Queue desk' : 'Take a token'}
                 </p>
                 <p className="text-xs text-[#13294B] mt-0.5">
-                  {isStaffOrAdmin ? 'Call & complete live tokens' : 'Take a token now'}
+                  {isStaffOrAdmin ? 'Call & complete live tokens' : 'Get a queue number now'}
                 </p>
               </Link>
 
@@ -391,14 +391,14 @@ const Dashboard = () => {
                     ? 'Book a slot'
                     : user?.role === 'admin'
                     ? 'Business analytics'
-                    : 'Walk-in kiosk'}
+                    : 'Get a token'}
                 </p>
                 <p className="text-xs text-[#FFFFFF]/90 mt-0.5">
                   {isCustomer
                     ? 'Four quick steps'
                     : user?.role === 'admin'
                     ? 'Daily metrics & revenue'
-                    : 'Issue a desk token'}
+                    : 'Issue a token for a visitor'}
                 </p>
               </Link>
             </div>

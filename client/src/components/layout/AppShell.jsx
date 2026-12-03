@@ -101,7 +101,7 @@ const AppShell = ({ children }) => {
           { label: 'Appointments', to: '/appointments', match: ['/appointments'] },
         ]
       : []),
-    { label: 'Walk-in kiosk', to: '/walk-in', match: ['/walk-in', '/kiosk'] },
+    { label: 'Take a token', to: '/walk-in', match: ['/walk-in', '/kiosk'] },
     ...(isAuthenticated && (user?.role === 'staff' || user?.role === 'admin')
       ? [{ label: 'Queue desk', to: '/queue', match: ['/queue'] }]
       : []),
