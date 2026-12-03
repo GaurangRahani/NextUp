@@ -47,7 +47,7 @@ const AppShell = ({ children }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [nowServing, setNowServing] = useState(null);
 
-  const isLanding = location.pathname === '/';
+  const isLanding = ['/', '/login', '/register'].includes(location.pathname);
 
   const loadNowServing = useCallback(async () => {
     if (isLanding) return;

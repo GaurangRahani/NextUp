@@ -1,8 +1,16 @@
-const Input = ({ label, name, type = 'text', error, className = '', ...rest }) => {
+const Input = ({
+  label,
+  name,
+  type = 'text',
+  error,
+  className = '',
+  labelClassName = 'text-[#13294B]',
+  ...rest
+}) => {
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={name} className="text-sm font-medium text-[#13294B]">
+        <label htmlFor={name} className={`text-sm font-medium ${labelClassName}`}>
           {label}
         </label>
       )}

@@ -62,4 +62,28 @@ describe('LoginPage', () => {
       expect(mockLogin).toHaveBeenCalledWith('jane@example.com', 'password123');
     });
   });
+
+  it('renders hero copy and shows inline alert banner when login fails', async () => {
+    const mockLogin = vi.fn().mockResolvedValue({
+      success: false,
+      message: 'Incorrect email or password.',
+    });
+
+    renderWithContext(mockLogin);
+
+    expect(screen.getByText('WELCOME BACK')).toBeInTheDocument();
+    expect(screen.getByText('right on time.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'jane@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password/i), {
+      target: { value: 'wrongpass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Incorrect email or password.'
+    );
+  });
 });

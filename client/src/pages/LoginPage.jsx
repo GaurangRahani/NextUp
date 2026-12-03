@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import useToast from '../hooks/useToast';
-import PageWrapper from '../components/layout/PageWrapper';
+import Chip from '../components/ui/Chip';
+import Ticket, { TicketPerforation } from '../components/ui/Ticket';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
 const LoginPage = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -37,6 +39,7 @@ const LoginPage = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (formError) setFormError('');
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -47,16 +50,21 @@ const LoginPage = () => {
     if (!validate()) return;
 
     setLoading(true);
+    setFormError('');
     try {
       const result = await login(formData.email, formData.password);
       if (result.success) {
         toast.success(`Welcome back, ${result.user.name}!`);
         navigate(from, { replace: true });
       } else {
-        toast.error(result.message || 'Invalid credentials');
+        const msg = result.message || 'Incorrect email or password.';
+        setFormError(msg);
+        toast.error(msg);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || 'Login failed. Please check your credentials.';
+      const msg =
+        err.response?.data?.message || 'Incorrect email or password.';
+      setFormError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -64,54 +72,119 @@ const LoginPage = () => {
   };
 
   return (
-    <PageWrapper>
-      <div className="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <div className="text-center mb-6">
-          <div className="text-4xl mb-2">👋</div>
-          <h1 className="text-2xl font-bold text-gray-900">Sign In to NextUp</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage appointments and queue updates</p>
+    <div className="h-screen overflow-hidden flex flex-col bg-[#F5EFE6] text-[#13294B]">
+      <header className="shrink-0 max-w-[1140px] w-full mx-auto px-6 sm:px-10 pt-5 pb-1 flex items-center justify-between">
+        <Link to="/" className="inline-flex items-center gap-2.5">
+          <span className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#3B7A9E] border-[1.5px] border-[#13294B]">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 7l5 5-5 5" />
+              <path d="M13 7l5 5-5 5" />
+            </svg>
+          </span>
+          <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#13294B]">
+            NextUp
+          </span>
+        </Link>
+      </header>
+
+      <main className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-10 py-4 overflow-hidden">
+        <div className="max-w-[1060px] w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center max-h-full">
+          {/* Left Hero Copy */}
+          <div className="hidden lg:block min-w-0">
+            <Chip variant="slate">WELCOME BACK</Chip>
+
+            <h1 className="mt-4 text-[48px] xl:text-[56px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#13294B]">
+              <span className="block">Your turn,</span>
+              <span className="inline-block mt-2 rounded-[18px] border-[1.5px] border-[#13294B] bg-[#E06D2B] px-5 py-1 text-[#13294B] shadow-[4px_4px_0_#13294B]">
+                right on time.
+              </span>
+            </h1>
+
+            <p className="mt-5 text-[17px] leading-[1.45] text-[#4A5B78] max-w-[440px]">
+              Sign in to see your slot and your place in line.
+            </p>
+          </div>
+
+          {/* Right Cream Ticket Card (independent scroll if viewport is short) */}
+          <div className="w-full flex justify-center lg:justify-end min-h-0">
+            <Ticket
+              variant="cream"
+              className="!p-0 w-full max-w-[420px] max-h-[calc(100vh-5.5rem)] flex flex-col shadow-[6px_6px_0_#13294B]"
+            >
+              <div className="overflow-y-auto min-h-0 px-6 py-6">
+                <h1 className="text-[28px] font-semibold tracking-[-0.02em] leading-tight text-[#13294B]">
+                  Sign in
+                </h1>
+
+                {formError && (
+                  <div
+                    role="alert"
+                    className="mt-4 rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F7D5BF] px-3.5 py-2.5 text-sm font-medium text-[#13294B]"
+                  >
+                    {formError}
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                  <Input
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={formData.email}
+                    onChange={handleChange}
+                    error={errors.email}
+                    autoComplete="email"
+                  />
+
+                  <Input
+                    label="Password"
+                    name="password"
+                    type="password"
+                    placeholder="Your password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    error={errors.password}
+                    autoComplete="current-password"
+                  />
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="w-full mt-1"
+                    loading={loading}
+                  >
+                    Sign in
+                  </Button>
+                </form>
+
+                <TicketPerforation className="text-[#13294B] my-5" />
+
+                <p className="text-center text-sm text-[#4A5B78]">
+                  No account?{' '}
+                  <Link
+                    to="/register"
+                    className="font-semibold text-[#13294B] underline underline-offset-4 hover:text-[#3B7A9E]"
+                  >
+                    Create one
+                  </Link>
+                </p>
+              </div>
+            </Ticket>
+          </div>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="Email Address"
-            name="email"
-            type="email"
-            placeholder="you@example.com"
-            value={formData.email}
-            onChange={handleChange}
-            error={errors.email}
-            autoComplete="email"
-          />
-
-          <Input
-            label="Password"
-            name="password"
-            type="password"
-            placeholder="••••••••"
-            value={formData.password}
-            onChange={handleChange}
-            error={errors.password}
-            autoComplete="current-password"
-          />
-
-          <Button
-            type="submit"
-            className="w-full mt-2"
-            loading={loading}
-          >
-            Sign In
-          </Button>
-        </form>
-
-        <div className="mt-6 text-center text-sm text-gray-500">
-          Don't have an account?{' '}
-          <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-700">
-            Create an account
-          </Link>
-        </div>
-      </div>
-    </PageWrapper>
+      </main>
+    </div>
   );
 };
 
