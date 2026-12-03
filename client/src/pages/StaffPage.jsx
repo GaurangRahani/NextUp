@@ -315,7 +315,14 @@ const StaffPage = () => {
   ];
 
   return (
-    <PageWrapper title="Staff Management">
+    <PageWrapper
+      title="Staff Management"
+      action={
+        <Button onClick={openAddModal} className="whitespace-nowrap shrink-0">
+          + Add Staff Member
+        </Button>
+      }
+    >
       {isOnboarding && (
         <div className="mb-6 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 text-[#13294B]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -336,17 +343,6 @@ const StaffPage = () => {
           </div>
         </div>
       )}
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-[#4A5B78]">
-            Manage your team members and assign services they are qualified to perform.
-          </p>
-        </div>
-        <Button onClick={openAddModal} className="whitespace-nowrap shrink-0">
-          + Add Staff Member
-        </Button>
-      </div>
 
       <Table
         columns={columns}

@@ -246,7 +246,14 @@ const ServicesPage = () => {
   ];
 
   return (
-    <PageWrapper title="Service Management">
+    <PageWrapper
+      title="Service Management"
+      action={
+        <Button onClick={openCreateModal} className="whitespace-nowrap shrink-0">
+          + Add New Service
+        </Button>
+      }
+    >
       {isOnboarding && (
         <div className="mb-6 rounded-[22px] border-[1.5px] border-[#13294B] bg-[#EFE6D8] p-5 text-[#13294B]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -267,17 +274,6 @@ const ServicesPage = () => {
           </div>
         </div>
       )}
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-[#4A5B78]">
-            Manage services offered by your business. Services with upcoming appointments are safely deactivated instead of deleted (Rule R3).
-          </p>
-        </div>
-        <Button onClick={openCreateModal} className="whitespace-nowrap shrink-0">
-          + Add New Service
-        </Button>
-      </div>
 
       <Table
         columns={columns}
