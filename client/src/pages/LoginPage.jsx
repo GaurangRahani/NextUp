@@ -125,13 +125,13 @@ const LoginPage = () => {
       <main className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-8 py-4 overflow-hidden">
         <div className="max-w-[1160px] w-full h-full grid grid-cols-1 lg:grid-cols-[1.08fr_1fr] gap-8 lg:gap-12 items-center min-h-0">
           {/* Left Navy Container: Centered Big Copy + Bottom Queue Crowd */}
-          <section className="hidden lg:flex flex-col justify-between h-full max-h-[calc(100vh-6rem)] rounded-[28px] border-[1.5px] border-[#13294B] bg-[#13294B] text-[#F5EFE6] overflow-hidden shadow-[6px_6px_0_#E06D2B]">
+          <section className="hidden lg:flex flex-col justify-between h-full max-h-[calc(100vh-6rem)] rounded-[28px] border-[1.5px] border-[#13294B] bg-[#13294B] text-[#F5EFE6] overflow-hidden shadow-[6px_6px_0_#3B7A9E]">
             <div className="flex-1 flex flex-col items-center justify-center text-center px-8 pt-8 pb-4">
               <Chip variant="slate">WELCOME BACK</Chip>
 
               <h1 className="mt-5 text-[48px] xl:text-[56px] font-semibold tracking-[-0.03em] leading-[1.08] text-[#F5EFE6]">
                 <span className="block">Your turn,</span>
-                <span className="inline-block mt-2 rounded-[18px] border-[1.5px] border-[#F5EFE6]/30 bg-[#E06D2B] px-5 py-1 text-[#13294B]">
+                <span className="inline-block mt-2 rounded-[18px] border-[1.5px] border-[#F5EFE6]/30 bg-[#3B7A9E] px-5 py-1 text-[#FFFFFF]">
                   right on time.
                 </span>
               </h1>
