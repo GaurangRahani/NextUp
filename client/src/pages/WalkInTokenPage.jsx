@@ -341,65 +341,91 @@ const WalkInTokenPage = () => {
         {/* Only show Kiosk Banner + Token Form + Queue once a business is selected */}
         {business && (
           <>
-            {/* Solid Terracotta Orange Kiosk Banner */}
-            <div className="rounded-[26px] border-[1.5px] border-[#13294B] bg-[#E06D2B] p-6 sm:p-7 text-[#13294B]">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                  <Chip variant="orange" className="bg-[#E06D2B]">
-                    SELF-SERVICE KIOSK
-                  </Chip>
-                  <h1 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-[-0.02em] leading-tight text-[#13294B]">
-                    {business.name}
-                  </h1>
-                  <p className="text-sm text-[#13294B]/90 mt-1">
-                    Select your service, get your sequential token, and relax while we prepare for you.
-                  </p>
-                </div>
-                <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#13294B] px-5 py-3 text-center text-[#F5EFE6] min-w-[148px] shrink-0">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#B9D3E0] block">
-                    TODAY
-                  </span>
-                  <span className="mt-0.5 block font-mono text-[18px] font-medium uppercase">
-                    {new Intl.DateTimeFormat('en-US', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    }).format(new Date())}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Main Content: If token generated -> Show Digital Token Pass */}
-            {issuedToken ? (
-              <div className="max-w-xl mx-auto">
-                <Ticket variant="cream" className="!p-0 shadow-[6px_6px_0_#13294B]">
-                  <div className="bg-[#3B7A9E] text-[#FFFFFF] p-6 text-center border-b-[1.5px] border-[#13294B]">
-                    <Chip variant="slate" className="border-[#FFFFFF]/80 text-[#FFFFFF]">
-                      ✓ Token Confirmed
+            {/* Solid Terracotta Orange Kiosk Banner (shown while taking a token) */}
+            {!issuedToken && (
+              <div className="rounded-[26px] border-[1.5px] border-[#13294B] bg-[#E06D2B] p-6 sm:p-7 text-[#13294B]">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <Chip variant="orange" className="bg-[#E06D2B]">
+                      SELF-SERVICE KIOSK
                     </Chip>
-                    <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-[#F5EFE6]/85">
-                      Your Token Number
-                    </p>
-                    <div className="font-mono text-6xl sm:text-7xl font-medium my-2 tracking-[-0.04em] text-[#FFFFFF]">
-                      #{issuedToken.tokenNumber}
-                    </div>
-                    <p className="font-mono text-xs text-[#F5EFE6]/90">
-                      Rule R4: Sequential Daily Token • {issuedToken.queueDate}
+                    <h1 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-[-0.02em] leading-tight text-[#13294B]">
+                      {business.name}
+                    </h1>
+                    <p className="text-sm text-[#13294B]/90 mt-1">
+                      Select your service, get your sequential token, and relax while we prepare for you.
                     </p>
                   </div>
+                  <div className="rounded-[18px] border-[1.5px] border-[#13294B] bg-[#13294B] px-5 py-3 text-center text-[#F5EFE6] min-w-[148px] shrink-0">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#B9D3E0] block">
+                      TODAY
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[18px] font-medium uppercase">
+                      {new Intl.DateTimeFormat('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                      }).format(new Date())}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
 
-                  <div className="p-6 sm:p-7 space-y-5">
-                    <div className="grid grid-cols-2 gap-4">
+            {/* Main Content: If token generated -> Compact Single-Screen Digital Token Pass */}
+            {issuedToken ? (
+              <Ticket
+                variant="cream"
+                className="!p-0 shadow-[6px_6px_0_#13294B] overflow-hidden"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr]">
+                  {/* Left Slate Stub */}
+                  <div className="bg-[#3B7A9E] text-[#FFFFFF] p-6 sm:p-7 flex flex-col justify-between border-b-[1.5px] lg:border-b-0 lg:border-r-[2px] lg:border-dashed border-[#13294B]">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <Chip variant="slate" className="border-[#FFFFFF]/80 text-[#FFFFFF]">
+                          ✓ Token Confirmed
+                        </Chip>
+                        <span className="font-mono text-xs text-[#F5EFE6]/85 truncate">
+                          {business.name}
+                        </span>
+                      </div>
+
+                      <p className="mt-5 font-mono text-xs uppercase tracking-[0.12em] text-[#F5EFE6]/85">
+                        Your Token Number
+                      </p>
+                      <div className="font-mono text-6xl sm:text-7xl font-medium my-2 tracking-[-0.04em] text-[#FFFFFF]">
+                        #{issuedToken.tokenNumber}
+                      </div>
+                      <p className="font-mono text-xs text-[#F5EFE6]/90">
+                        Rule R4: Sequential Daily Token • {issuedToken.queueDate}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 rounded-[14px] border-[1.5px] border-[#FFFFFF]/35 bg-[#13294B]/30 p-3.5 text-xs text-[#F5EFE6] leading-relaxed">
+                      <span className="font-semibold block mb-0.5">Instructions</span>
+                      Please take a seat in the lounge. Keep{' '}
+                      <strong className="font-mono text-[#FFFFFF]">
+                        #{issuedToken.tokenNumber}
+                      </strong>{' '}
+                      handy — you will be called when staff is available.
+                    </div>
+                  </div>
+
+                  {/* Right Details & Live Tracker */}
+                  <div className="p-6 sm:p-7 flex flex-col justify-between space-y-5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       <div>
                         <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
-                          Guest Name
+                          Guest
                         </span>
-                        <p className="text-base font-semibold text-[#13294B] mt-0.5">
+                        <p className="text-sm font-semibold text-[#13294B] mt-0.5 truncate">
                           {issuedToken.guestName}
                         </p>
                         {issuedToken.guestPhone && (
-                          <p className="text-xs text-[#4A5B78]">{issuedToken.guestPhone}</p>
+                          <p className="text-xs text-[#4A5B78] truncate">
+                            {issuedToken.guestPhone}
+                          </p>
                         )}
                       </div>
                       <div>
@@ -412,20 +438,20 @@ const WalkInTokenPage = () => {
                       </div>
                       <div>
                         <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
-                          Selected Service
+                          Service
                         </span>
-                        <p className="text-base font-semibold text-[#13294B] mt-0.5">
+                        <p className="text-sm font-semibold text-[#13294B] mt-0.5 truncate">
                           {issuedToken.serviceId?.name || 'Standard Service'}
                         </p>
                         <p className="font-mono text-xs text-[#4A5B78]">
-                          {issuedToken.serviceId?.duration} mins • ₹{issuedToken.serviceId?.price}
+                          {issuedToken.serviceId?.duration}m • ₹{issuedToken.serviceId?.price}
                         </p>
                       </div>
                       <div>
                         <span className="font-mono text-[11px] text-[#4A5B78] uppercase tracking-[0.08em] block">
                           Issued At
                         </span>
-                        <p className="font-mono text-base font-medium text-[#13294B] mt-0.5">
+                        <p className="font-mono text-sm font-medium text-[#13294B] mt-0.5">
                           {new Intl.DateTimeFormat('en-US', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -464,7 +490,7 @@ const WalkInTokenPage = () => {
                             </p>
                             <p className="text-xs text-[#4A5B78] mt-1 font-medium">Est. Wait (min)</p>
                           </div>
-                          <div className="col-span-2 text-center text-xs font-medium text-[#13294B] mt-1">
+                          <div className="col-span-2 text-center text-xs font-medium text-[#13294B] mt-0.5">
                             {queuePosition.tokensAhead === 0
                               ? "You're next! Please approach the counter."
                               : `${queuePosition.tokensAhead} token${queuePosition.tokensAhead !== 1 ? 's' : ''} ahead · ${queuePosition.activeStaffCount} staff active`}
@@ -477,16 +503,7 @@ const WalkInTokenPage = () => {
                       )}
                     </div>
 
-                    <div className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F5EFE6] p-3.5 text-xs text-[#13294B] leading-relaxed">
-                      <span className="font-semibold block mb-1">Instructions:</span>
-                      Please take a seat in the lounge area. Keep this screen handy or note your token number{' '}
-                      <strong className="font-mono">#{issuedToken.tokenNumber}</strong>. You will be called as
-                      soon as staff becomes available.
-                    </div>
-
-                    <TicketPerforation className="text-[#13294B] my-4" />
-
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t-[2px] border-dashed border-[#13294B]">
                       <Button
                         variant="secondary"
                         className="flex-1 justify-center"
@@ -503,8 +520,8 @@ const WalkInTokenPage = () => {
                       </Button>
                     </div>
                   </div>
-                </Ticket>
-              </div>
+                </div>
+              </Ticket>
             ) : (
               /* Token Generation Form + Live Queue Sidebar */
               <div className="grid grid-cols-1 lg:grid-cols-[1.75fr_1fr] gap-6 items-start">
@@ -706,20 +723,6 @@ const WalkInTokenPage = () => {
                         ))}
                       </div>
                     )}
-                  </div>
-
-                  {/* Navy Rule R4 Informational Card */}
-                  <div className="rounded-[24px] border-[1.5px] border-[#13294B] bg-[#13294B] p-5 text-[#F5EFE6] space-y-2">
-                    <Chip variant="navy" className="border-[#4A5B78] text-[#B9D3E0]">
-                      RULE R4
-                    </Chip>
-                    <h3 className="text-[17px] font-semibold text-[#FFFFFF]">
-                      Daily sequence guarantee
-                    </h3>
-                    <p className="text-xs leading-relaxed text-[#B9D3E0]">
-                      Walk-in tokens start from 01 every morning for each business and advance
-                      sequentially, even when many people tap at once.
-                    </p>
                   </div>
                 </div>
               </div>

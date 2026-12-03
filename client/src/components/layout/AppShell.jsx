@@ -403,7 +403,7 @@ const AppShell = ({ children }) => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col min-[901px]:flex-row bg-[#F5EFE6] text-[#13294B]">
+    <div className="min-h-screen min-[901px]:h-screen min-[901px]:overflow-hidden flex flex-col min-[901px]:flex-row bg-[#F5EFE6] text-[#13294B]">
       {/* Desktop Fixed Auto-Expand/Collapse Sidebar on Hover */}
       <aside
         data-testid="desktop-sidebar"
@@ -416,7 +416,7 @@ const AppShell = ({ children }) => {
             setSidebarExpanded(false);
           }
         }}
-        className={`hidden min-[901px]:flex shrink-0 flex-col bg-[#13294B] text-[#F5EFE6] py-[16px] sticky top-0 h-screen transition-[width] duration-200 ${
+        className={`hidden min-[901px]:flex shrink-0 flex-col bg-[#13294B] text-[#F5EFE6] py-[16px] h-full overflow-hidden transition-[width] duration-200 ${
           sidebarExpanded ? 'w-[264px] px-[18px]' : 'w-[84px] px-[10px]'
         }`}
       >
@@ -485,8 +485,8 @@ const AppShell = ({ children }) => {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col bg-[#F5EFE6] px-4 py-6 sm:px-6 min-[901px]:px-[40px] min-[901px]:pt-[30px] min-[901px]:pb-[40px]">
+      {/* Main Content Area (independent scroll on desktop while sidebar stays fixed) */}
+      <div className="flex-1 min-w-0 min-[901px]:h-full min-[901px]:overflow-y-auto flex flex-col bg-[#F5EFE6] px-4 py-6 sm:px-6 min-[901px]:px-[40px] min-[901px]:pt-[30px] min-[901px]:pb-[40px]">
         <div className="flex-1 min-w-0">{children}</div>
       </div>
     </div>
