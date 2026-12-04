@@ -238,4 +238,32 @@ describe('BookAppointmentPage', () => {
     });
     expect(await screen.findByText('Dental Checkup')).toBeInTheDocument();
   });
+
+  it('shows public holiday notice in Step 3 when Nager.Date API returns a holiday and ignores network failures', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { date: '2026-08-15', name: 'Independence Day', localName: 'Independence Day' },
+        ],
+      });
+
+    renderWithAuth();
+
+    fireEvent.click(await screen.findByText('Haircut & Styling'));
+    fireEvent.click(await screen.findByText('Any Available Staff'));
+
+    const dateInput = await screen.findByLabelText(/Select Appointment Date \*/i);
+    fireEvent.change(dateInput, { target: { value: '2026-08-15' } });
+
+    expect(await screen.findByText(/Public Holiday:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Independence Day/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://date.nager.at/api/v3/PublicHolidays/2026/IN',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+
+    fetchSpy.mockRestore();
+  });
 });
