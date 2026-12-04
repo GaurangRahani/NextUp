@@ -83,12 +83,12 @@ describe('M11: BusinessDashboardPage', () => {
       expect(screen.getByText(/Loading dashboard data/i)).toBeInTheDocument();
     });
 
-    it('renders dashboard heading and M11 badge after data loads', async () => {
+    it('renders dashboard heading and analytics badge after data loads', async () => {
       render(<BusinessDashboardPage />);
       await waitFor(() =>
         expect(screen.getByText(/Business Dashboard/i)).toBeInTheDocument()
       );
-      expect(screen.getByText(/M11/i)).toBeInTheDocument();
+      expect(screen.getByText(/LIVE BUSINESS ANALYTICS/i)).toBeInTheDocument();
     });
 
     it('shows Business Dashboard page title on initial render (before async data)', () => {
