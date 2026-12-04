@@ -16,4 +16,11 @@ describe('Health Check', () => {
     expect(res.statusCode).toBe(404);
     expect(res.body.success).toBe(false);
   });
+
+  it('GET / serves static index.html via express.static middleware', async () => {
+    const res = await request(app).get('/');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/html/);
+    expect(res.text).toContain('NextUp Backend Service');
+  });
 });
