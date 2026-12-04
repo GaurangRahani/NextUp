@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Input from '../components/ui/Input';
@@ -36,6 +36,8 @@ const BusinessProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
   const [errors, setErrors] = useState({});
+  const [pinStatus, setPinStatus] = useState('');
+  const pinAbortRef = useRef(null);
 
   const toast = useToast();
   const auth = useContext(AuthContext);
@@ -68,7 +70,51 @@ const BusinessProfilePage = () => {
     };
 
     fetchBusiness();
+    return () => pinAbortRef.current?.abort();
   }, []);
+
+  const handleZipChange = async (value) => {
+    setAddress((prev) => ({ ...prev, zip: value }));
+    pinAbortRef.current?.abort();
+
+    const cleanPin = value.trim();
+    if (!/^\d{6}$/.test(cleanPin)) {
+      setPinStatus('');
+      return;
+    }
+
+    const controller = new AbortController();
+    pinAbortRef.current = controller;
+    setPinStatus('loading');
+
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        setPinStatus('');
+        return;
+      }
+      const data = await res.json();
+      const entry = Array.isArray(data) ? data[0] : data;
+      const office = entry?.Status === 'Success' && entry?.PostOffice?.[0];
+      if (office) {
+        setAddress((prev) => ({
+          ...prev,
+          zip: value,
+          city: office.District || prev.city,
+          state: office.State || prev.state,
+        }));
+        setPinStatus('found');
+      } else {
+        setPinStatus('not-found');
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setPinStatus('');
+      }
+    }
+  };
 
   const handleHourChange = (index, field, value) => {
     setOperatingHours((prev) => {
@@ -260,15 +306,28 @@ const BusinessProfilePage = () => {
                   setAddress((prev) => ({ ...prev, state: e.target.value }))
                 }
               />
-              <Input
-                label="Postal / Zip Code"
-                name="zip"
-                placeholder="Zip Code"
-                value={address.zip}
-                onChange={(e) =>
-                  setAddress((prev) => ({ ...prev, zip: e.target.value }))
-                }
-              />
+              <div>
+                <Input
+                  label="Postal / Zip Code"
+                  name="zip"
+                  placeholder="e.g. 380001"
+                  value={address.zip}
+                  onChange={(e) => handleZipChange(e.target.value)}
+                />
+                {pinStatus === 'loading' && (
+                  <p className="mt-1 text-xs text-[#3B7A9E]">Looking up PIN code…</p>
+                )}
+                {pinStatus === 'found' && (
+                  <p className="mt-1 text-xs text-[#3B7A9E] font-medium">
+                    Auto-filled city and state from PIN lookup.
+                  </p>
+                )}
+                {pinStatus === 'not-found' && (
+                  <p className="mt-1 text-xs text-[#4A5B78]">
+                    PIN code not found — please enter city and state manually.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

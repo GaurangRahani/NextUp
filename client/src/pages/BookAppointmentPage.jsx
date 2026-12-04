@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageWrapper from '../components/layout/PageWrapper';
 import Button from '../components/ui/Button';
@@ -56,10 +56,6 @@ const BookAppointmentPage = () => {
   // Submission state
   const [submitting, setSubmitting] = useState(false);
   const [bookedAppointment, setBookedAppointment] = useState(null);
-
-  // Passive third-party Public Holiday check (cached per year)
-  const holidaysCacheRef = useRef({});
-  const [publicHoliday, setPublicHoliday] = useState(null);
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
 
@@ -256,52 +252,6 @@ const BookAppointmentPage = () => {
       fetchAvailability();
     }
   }, [step, selectedDate, fetchAvailability]);
-
-  useEffect(() => {
-    if (!selectedDate) {
-      setPublicHoliday(null);
-      return;
-    }
-
-    const year = selectedDate.slice(0, 4);
-    if (!/^\d{4}$/.test(year)) {
-      setPublicHoliday(null);
-      return;
-    }
-
-    const cached = holidaysCacheRef.current[year];
-    if (cached) {
-      setPublicHoliday(cached.find((h) => h.date === selectedDate) || null);
-      return;
-    }
-
-    const controller = new AbortController();
-    let active = true;
-
-    const checkHoliday = async () => {
-      try {
-        const res = await fetch(
-          `https://date.nager.at/api/v3/PublicHolidays/${year}/IN`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) return;
-        const holidays = await res.json();
-        if (!Array.isArray(holidays)) return;
-        holidaysCacheRef.current[year] = holidays;
-        if (active) {
-          setPublicHoliday(holidays.find((h) => h.date === selectedDate) || null);
-        }
-      } catch {
-        if (active) setPublicHoliday(null);
-      }
-    };
-
-    checkHoliday();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [selectedDate]);
 
   const handleBook = async () => {
     if (!business || !selectedService || !selectedDate || !selectedTime) {
@@ -696,13 +646,6 @@ const BookAppointmentPage = () => {
                   {dayOperatingHours.isClosed
                     ? 'Business is closed on this day. Please select another date.'
                     : `Operating Hours ${dayOperatingHours.open} – ${dayOperatingHours.close}`}
-                </div>
-              )}
-
-              {selectedDate && publicHoliday && (
-                <div className="rounded-[14px] border-[1.5px] border-[#13294B] bg-[#F7D5BF] px-4 py-2.5 text-xs font-medium text-[#13294B]">
-                  <strong>Public Holiday:</strong>{' '}
-                  {publicHoliday.name || publicHoliday.localName} — please verify availability before booking.
                 </div>
               )}
 

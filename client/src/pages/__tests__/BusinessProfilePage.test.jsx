@@ -111,4 +111,34 @@ describe('BusinessProfilePage', () => {
       expect(window.location.pathname + window.location.search).toBe('/services?onboarding=1');
     });
   });
+
+  it('auto-fills city and state from Postal PIN API when a 6-digit PIN is entered', async () => {
+    businessApi.getCurrentBusiness.mockResolvedValue({ success: false });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          Status: 'Success',
+          PostOffice: [{ District: 'Ahmedabad', State: 'Gujarat' }],
+        },
+      ],
+    });
+
+    renderComponent();
+
+    const zipInput = await screen.findByLabelText(/Postal \/ Zip Code/i);
+    fireEvent.change(zipInput, { target: { value: '380001' } });
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.postalpincode.in/pincode/380001',
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      );
+      expect(screen.getByLabelText(/^City$/i)).toHaveValue('Ahmedabad');
+      expect(screen.getByLabelText(/^State$/i)).toHaveValue('Gujarat');
+    });
+    expect(screen.getByText(/Auto-filled city and state from PIN lookup/i)).toBeInTheDocument();
+
+    fetchSpy.mockRestore();
+  });
 });
